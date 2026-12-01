@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.inventario_router import router as inventario_router
 from app.api.fraccionamiento_router import router as fraccionamiento_router
+from app.api.lotes_router import router as lotes_router
 
 app = FastAPI(
     title="API Gestión Comercial y Operativa para Distribución Textil",
@@ -34,6 +35,7 @@ async def manejar_error_validacion_entrada(_request: Request, exc: RequestValida
 
 app.include_router(inventario_router)
 app.include_router(fraccionamiento_router)
+app.include_router(lotes_router)
 
 
 @app.get("/", tags=["Root"], summary="Estado general del servicio web textil")

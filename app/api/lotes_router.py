@@ -51,6 +51,63 @@ def registrar_lote(datos: LoteIn, simular_falla: bool = Query(default=False)):
         return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-03")
 
 
+@router.get(
+    "/trazabilidad",
+    response_model=LoteOut,
+    summary="[HU-006] Trazar lotes y controlar ubicaciones",
+    description=(
+        "Rastrea lotes por código, detecta lotes estancados (>120 días), verifica tono, "
+        "certificados de calidad e historial de traslados entre estanterías (FUN-036..042)."
+    ),
+)
+def consultar_trazabilidad(
+    codigo_lote: Optional[str] = Query(default=None, description="Filtrar por código de lote"),
+    solo_estancados: bool = Query(default=False, description="Retornar solo lotes estancados (>120 días)"),
+    usuario_responsable: str = Query(default="analista_calidad"),
+    simular_falla: bool = Query(default=False),
+):
+    try:
+        return service.consultar_trazabilidad(codigo_lote, solo_estancados, True, usuario_responsable, simular_falla)
+    except ErrorParametrosLotes as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-03")
+    except ErrorRecursoNoEncontradoLotes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-03")
+    except ErrorDependenciaLotes as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-03")
+
+
+@router.get(
+    "/fifo",
+    response_model=LoteOut,
+    summary="[API-014] Consultar antigüedad de lotes bajo política FIFO",
+    description="Retorna los lotes ordenados de mayor a menor antigüedad para priorizar su salida.",
+)
+def consultar_fifo(simular_falla: bool = Query(default=False)):
+    try:
+        return service.consultar_trazabilidad(orden_fifo=True, simular_falla=simular_falla)
+    except ErrorRecursoNoEncontradoLotes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-03")
+    except ErrorDependenciaLotes as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-03")
+
+
+@router.get(
+    "/{lote_id}/trazabilidad",
+    response_model=LoteOut,
+    summary="[API-012] Consultar trazabilidad individual de un lote",
+    description="Obtiene el detalle de ubicación, ficha técnica y traslados de un lote por ID.",
+)
+def obtener_trazabilidad_lote(lote_id: int, simular_falla: bool = Query(default=False)):
+    try:
+        return service.obtener_lote_por_id(lote_id, simular_falla=simular_falla)
+    except ErrorParametrosLotes as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-03")
+    except ErrorRecursoNoEncontradoLotes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-03")
+    except ErrorDependenciaLotes as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-03")
+
+
 @router.put(
     "/{lote_id}/ubicacion",
     response_model=LoteOut,
@@ -68,6 +125,23 @@ def reubicar_lote(lote_id: int, datos: UbicacionLoteIn, simular_falla: bool = Qu
         return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-03")
     except ErrorDependenciaLotes as e:
         return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-03")
+
+
+@router.patch(
+    "/{lote_id}/calidad",
+    response_model=LoteOut,
+    summary="Actualizar dictamen de calidad del lote (FUN-038/042)",
+    description="Permite bloquear un lote por defecto textil o registrar aprobación de calidad.",
+)
+def actualizar_calidad_lote(lote_id: int, datos: CalidadLotePatchIn):
+    try:
+        return service.actualizar_calidad(lote_id, datos)
+    except ErrorParametrosLotes as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-03")
+    except ErrorRecursoNoEncontradoLotes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-03")
+    except ErrorReglaNegocioLotes as e:
+        return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-03")
 
 
 @router.delete(

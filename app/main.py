@@ -1,3 +1,4 @@
-from app import create_app
+# Punto de entrada compatible con `uvicorn app.main:app` y `uvicorn main:app`
+from main import app
 
-app = create_app()
+__all__ = ["app"]

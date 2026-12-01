@@ -123,6 +123,28 @@ def formalizar_pedido(datos: PedidoIn, simular_falla: bool = Query(default=False
         return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-05")
 
 
+@router.post(
+    "/pedidos/despachos",
+    response_model=PedidoOut,
+    summary="[HU-011] Gestionar despacho y entregas",
+    description=(
+        "Confirma empaque de bultos, asigna guía de transportadora, actualiza dirección "
+        "de despacho, consulta pendientes y registra entrega final al cliente (FUN-071..077)."
+    ),
+)
+def gestionar_despacho(datos: DespachoIn, simular_falla: bool = Query(default=False)):
+    try:
+        return service.gestionar_despacho(datos, simular_falla=simular_falla)
+    except ErrorParametrosPedidos as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-05")
+    except ErrorRecursoNoEncontradoPedidos as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-05")
+    except ErrorReglaNegocioPedidos as e:
+        return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-05")
+    except ErrorDependenciaPedidos as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-05")
+
+
 @router.get(
     "/pedidos/{pedido_id}/estado",
     response_model=PedidoOut,

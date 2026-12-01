@@ -70,6 +70,62 @@ def registrar_cliente(datos: ClienteIn, simular_falla: bool = Query(default=Fals
         return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-04")
 
 
+@router.post(
+    "/credito",
+    response_model=ClienteOut,
+    summary="[HU-008] Evaluar crédito y condiciones del cliente",
+    description=(
+        "Evalúa obligaciones vencidas, bloquea o desbloquea clientes por mora/pago, "
+        "ajusta cupos, modifica días de plazo y categoriza clientes (FUN-050..056)."
+    ),
+)
+def evaluar_credito_cliente(datos: EvaluacionCreditoIn, simular_falla: bool = Query(default=False)):
+    try:
+        return service.evaluar_y_gestionar_credito(datos, simular_falla=simular_falla)
+    except ErrorParametrosClientes as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-04")
+    except ErrorRecursoNoEncontradoClientes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-04")
+    except ErrorReglaNegocioClientes as e:
+        return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-04")
+    except ErrorDependenciaClientes as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-04")
+
+
+@router.get(
+    "/{cliente_id}/cupo-credito",
+    response_model=ClienteOut,
+    summary="[API-018] Consultar cupo total, usado y disponible",
+    description="Obtiene el detalle crediticio y paz y salvo de un cliente específico.",
+)
+def consultar_cupo_credito(cliente_id: int, simular_falla: bool = Query(default=False)):
+    try:
+        return service.obtener_cliente(cliente_id, simular_falla=simular_falla)
+    except ErrorParametrosClientes as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-04")
+    except ErrorRecursoNoEncontradoClientes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-04")
+    except ErrorDependenciaClientes as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-04")
+
+
+@router.put(
+    "/{cliente_id}/cupo-credito",
+    response_model=ClienteOut,
+    summary="[API-019] Asignar o actualizar cupo máximo de crédito",
+    description="Actualiza el cupo máximo autorizado y plazo del cliente respetando deuda actual (RN-19).",
+)
+def asignar_cupo_credito(cliente_id: int, datos: CupoCreditoPutIn):
+    try:
+        return service.asignar_cupo_put(cliente_id, datos)
+    except ErrorParametrosClientes as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-04")
+    except ErrorRecursoNoEncontradoClientes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-04")
+    except ErrorReglaNegocioClientes as e:
+        return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-04")
+
+
 @router.put(
     "/{cliente_id}/perfil-fiscal",
     response_model=ClienteOut,
@@ -85,6 +141,38 @@ def actualizar_perfil_fiscal(cliente_id: int, datos: PerfilFiscalIn):
         return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-04")
     except ErrorReglaNegocioClientes as e:
         return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-04")
+
+
+@router.get(
+    "/{cliente_id}/mora",
+    response_model=ClienteOut,
+    summary="[API-020] Verificar estado de mora del cliente",
+    description="Consulta si el cliente presenta bloqueo por obligaciones vencidas.",
+)
+def verificar_mora_cliente(cliente_id: int, simular_falla: bool = Query(default=False)):
+    try:
+        return service.obtener_cliente(cliente_id, simular_falla=simular_falla)
+    except ErrorParametrosClientes as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-04")
+    except ErrorRecursoNoEncontradoClientes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-04")
+    except ErrorDependenciaClientes as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-04")
+
+
+@router.patch(
+    "/{cliente_id}/mora",
+    response_model=ClienteOut,
+    summary="Bloquear o levantar mora de cliente",
+    description="Actualiza puntualmente el estado de mora dejando justificación.",
+)
+def cambiar_mora_cliente(cliente_id: int, datos: MoraPatchIn):
+    try:
+        return service.cambiar_mora_patch(cliente_id, datos)
+    except ErrorParametrosClientes as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-04")
+    except ErrorRecursoNoEncontradoClientes as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-04")
 
 
 @router.delete(

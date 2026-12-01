@@ -109,6 +109,29 @@ def crear_existencia(datos: ExistenciaIn, simular_falla: bool = Query(default=Fa
         return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-01")
 
 
+@router.post(
+    "/movimientos",
+    response_model=InventarioOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="[HU-002] Gestionar movimientos y reservas de inventario",
+    description=(
+        "Ejecuta ajustes por conteo, entradas por compras, bajas por avería, reservas, "
+        "liberaciones y devoluciones registrando trazabilidad en Kardex (FUN-008..014)."
+    ),
+)
+def registrar_movimiento(datos: MovimientoInventarioIn, simular_falla: bool = Query(default=False)):
+    try:
+        return service.registrar_movimiento(datos, simular_falla=simular_falla)
+    except ErrorParametrosInventario as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-01")
+    except ErrorRecursoNoEncontradoInventario as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-01")
+    except ErrorReglaNegocioInventario as e:
+        return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-01")
+    except ErrorDependenciaInventario as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-01")
+
+
 @router.get(
     "/existencias/{id}",
     response_model=InventarioOut,

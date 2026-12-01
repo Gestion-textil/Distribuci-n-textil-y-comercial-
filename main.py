@@ -7,6 +7,7 @@ from app.api.fraccionamiento_router import router as fraccionamiento_router
 from app.api.lotes_router import router as lotes_router
 from app.api.clientes_router import router as clientes_router
 from app.api.pedidos_router import router as pedidos_router
+from app.api.precios_router import router as precios_router
 
 app = FastAPI(
     title="API Gestión Comercial y Operativa para Distribución Textil",
@@ -40,6 +41,7 @@ app.include_router(fraccionamiento_router)
 app.include_router(lotes_router)
 app.include_router(clientes_router)
 app.include_router(pedidos_router)
+app.include_router(precios_router)
 
 
 @app.get("/", tags=["Root"], summary="Estado general del servicio web textil")

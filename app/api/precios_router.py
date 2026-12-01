@@ -76,6 +76,46 @@ def calcular_precio(datos: CalculoPrecioIn, simular_falla: bool = Query(default=
         return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-06")
 
 
+@router.post(
+    "",
+    response_model=PrecioOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="[HU-013] Simular y administrar tarifas comerciales",
+    description=(
+        "Registra una nueva lista de precios con recargos por transporte/corte pequeño, "
+        "bloqueando tarifas a pérdida o inferiores al margen mínimo (RN-29, RN-30)."
+    ),
+)
+def registrar_tarifa(datos: TarifaIn, simular_falla: bool = Query(default=False)):
+    try:
+        return service.registrar_tarifa(datos, simular_falla=simular_falla)
+    except ErrorParametrosPrecios as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-06")
+    except ErrorRecursoNoEncontradoPrecios as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-06")
+    except ErrorReglaNegocioPrecios as e:
+        return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-06")
+    except ErrorDependenciaPrecios as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-06")
+
+
+@router.get(
+    "/{tarifa_id}",
+    response_model=PrecioOut,
+    summary="Obtener tarifa comercial por ID",
+    description="Consulta el detalle de una tarifa registrada.",
+)
+def obtener_tarifa(tarifa_id: int, simular_falla: bool = Query(default=False)):
+    try:
+        return service.obtener_tarifa(tarifa_id, simular_falla=simular_falla)
+    except ErrorParametrosPrecios as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-06")
+    except ErrorRecursoNoEncontradoPrecios as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-06")
+    except ErrorDependenciaPrecios as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-06")
+
+
 @router.patch(
     "/{tarifa_id}/descuento",
     response_model=PrecioOut,
@@ -93,3 +133,14 @@ def actualizar_descuento(tarifa_id: int, datos: DescuentoTarifaPatchIn):
         return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-06")
 
 
+@router.delete(
+    "/{tarifa_id}",
+    response_model=PrecioOut,
+    summary="Eliminar tarifa comercial",
+    description="Elimina una tarifa del catálogo en memoria.",
+)
+def eliminar_tarifa(tarifa_id: int):
+    try:
+        return service.eliminar_tarifa(tarifa_id)
+    except ErrorRecursoNoEncontradoPrecios as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-06")

@@ -3,10 +3,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api.inventario_router import router as inventario_router
+from app.api.fraccionamiento_router import router as fraccionamiento_router
 
 app = FastAPI(
     title="API Gestión Comercial y Operativa para Distribución Textil",
-    description="Arquitectura de 4 capas para distribución textil (MOD-01..MOD-07).",
+    description="Implementación en 4 capas (app/api, app/services, app/domain, app/repositories) para distribución textil.",
     version="2.0.0",
 )
 
@@ -32,6 +33,7 @@ async def manejar_error_validacion_entrada(_request: Request, exc: RequestValida
 
 
 app.include_router(inventario_router)
+app.include_router(fraccionamiento_router)
 
 
 @app.get("/", tags=["Root"], summary="Estado general del servicio web textil")

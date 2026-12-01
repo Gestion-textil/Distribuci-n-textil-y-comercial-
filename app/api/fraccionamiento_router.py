@@ -77,6 +77,29 @@ def ejecutar_fraccionamiento(datos: FraccionamientoIn, simular_falla: bool = Que
 
 
 @router.post(
+    "/fraccionamientos/control",
+    response_model=FraccionamientoOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="[HU-004] Controlar saldos, muestras y rendimiento de cortes",
+    description=(
+        "Registra cortes de muestra comercial (máx 3m, RN-10), unión de sobrantes, "
+        "desperdicio por cortador y autorización de merma alta (FUN-022..028)."
+    ),
+)
+def controlar_cortes(datos: ControlCorteIn, simular_falla: bool = Query(default=False)):
+    try:
+        return service.controlar_saldos_y_muestras(datos, simular_falla=simular_falla)
+    except ErrorParametrosFraccionamiento as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-02")
+    except ErrorRecursoNoEncontradoFraccionamiento as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-02")
+    except ErrorReglaNegocioFraccionamiento as e:
+        return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-02")
+    except ErrorDependenciaFraccionamiento as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-02")
+
+
+@router.post(
     "/fraccionamiento/reversiones",
     response_model=FraccionamientoOut,
     summary="[API-007] Revertir corte y restituir metraje al rollo",
@@ -125,6 +148,21 @@ def obtener_corte(id: int, simular_falla: bool = Query(default=False)):
         return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-02")
     except ErrorDependenciaFraccionamiento as e:
         return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-02")
+
+
+@router.patch(
+    "/fraccionamientos/{id}/autorizar-merma",
+    response_model=FraccionamientoOut,
+    summary="Autorizar corte con merma alta (FUN-028)",
+    description="Permite al supervisor registrar firma de autorización sobre un corte.",
+)
+def autorizar_merma(id: int, datos: AutorizacionMermaPatchIn):
+    try:
+        return service.autorizar_merma_patch(id, datos)
+    except ErrorParametrosFraccionamiento as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-02")
+    except ErrorRecursoNoEncontradoFraccionamiento as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-02")
 
 
 @router.delete(

@@ -78,6 +78,44 @@ def emitir_documento(datos: DocumentoElectronicoIn, simular_falla: bool = Query(
         return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-07")
 
 
+@router.post(
+    "/cartera/movimientos",
+    response_model=FacturacionOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="[HU-015 / API-030] Liquidar impuestos, pagos y estados de cuenta",
+    description=(
+        "Registra pagos totales de contado o abonos parciales a crédito, actualiza el estado de cuenta, "
+        "notifica por correo y libera automáticamente el cupo disponible del cliente en MOD-04 (AIN-11)."
+    ),
+)
+def registrar_pago_cartera(datos: MovimientoCarteraIn, simular_falla: bool = Query(default=False)):
+    try:
+        return service.registrar_movimiento_cartera(datos, simular_falla=simular_falla)
+    except ErrorParametrosFacturacion as e:
+        return respuesta_error(status.HTTP_400_BAD_REQUEST, "PARAMETROS_INVALIDOS", str(e), "MOD-07")
+    except ErrorRecursoNoEncontradoFacturacion as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-07")
+    except ErrorReglaNegocioFacturacion as e:
+        return respuesta_error(status.HTTP_409_CONFLICT, "VALIDACION_NEGOCIO", str(e), "MOD-07")
+    except ErrorDependenciaFacturacion as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-07")
+
+
+@router.get(
+    "/cartera/estados-cuenta",
+    response_model=FacturacionOut,
+    summary="Generar estado de cuenta con saldos pendientes (FUN-104)",
+    description="Retorna los documentos electrónicos con saldo pendiente de cobro.",
+)
+def consultar_estados_cuenta(simular_falla: bool = Query(default=False)):
+    try:
+        return service.listar_documentos(solo_pendientes_cobro=True, simular_falla=simular_falla)
+    except ErrorRecursoNoEncontradoFacturacion as e:
+        return respuesta_error(status.HTTP_404_NOT_FOUND, "RECURSO_NO_ENCONTRADO", str(e), "MOD-07")
+    except ErrorDependenciaFacturacion as e:
+        return respuesta_error(status.HTTP_503_SERVICE_UNAVAILABLE, "DEPENDENCIA_NO_DISPONIBLE", str(e), "MOD-07")
+
+
 @router.get(
     "/facturacion/documentos/{doc_id}",
     response_model=FacturacionOut,

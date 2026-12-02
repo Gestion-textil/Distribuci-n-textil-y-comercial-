@@ -37,14 +37,17 @@ ParcialCamiloT/
 
 ---
 
-## 3. Cómo levantar el servidor y abrir Swagger UI (Windows PowerShell)
+## 3. Cómo levantar el servidor y abrir la documentación (Windows PowerShell)
 
 ```powershell
 cd C:\Users\catorres\Documents\ParcialCamiloT
 .\venv\Scripts\uvicorn.exe main:app --reload
 ```
 
-Luego abrir en el navegador: http://127.0.0.1:8000/docs
+Rutas del servicio disponibles:
+- **Swagger UI:** http://localhost:8000/docs
+- **ReDoc:** http://localhost:8000/redoc
+- **Health check:** http://localhost:8000/health
 
 ### Guía rápida para demostrar los 4 códigos en Swagger UI
 1. **`200` / `201` (Exitoso)**: abrir cualquier ruta, clic en **Try it out → Execute** (todos los formularios ya traen datos textiles reales precargados).
@@ -54,8 +57,8 @@ Luego abrir en el navegador: http://127.0.0.1:8000/docs
 
 ---
 
-## 4. Ejecutar Pruebas Automatizadas
+## 4. Ejecutar Pruebas Automatizadas (`pytest`)
 
 ```powershell
-.\venv\Scripts\python.exe -m unittest discover -s tests -v
+.\venv\Scripts\pytest.exe -v
 ```

@@ -17,7 +17,7 @@ PAR_23_ROLES_FACTURACION = {"FACTURADOR", "AUXILIAR_CARTERA", "CONTADOR"}
 # ── Esquemas Pydantic de ENTRADA (*In) ────────────────────────
 class DocumentoElectronicoIn(BaseModel):
     numero_documento:    str            = Field(..., description="Consecutivo fiscal único (ej. FEV-1005 o NCE-0102)")
-    tipo_documento:      str            = Field(default="FACTURA_ELECTRONICA", description="Tipo permitida ")
+    tipo_documento:      str            = Field(default="FACTURA_ELECTRONICA", description="Tipo permitido: FACTURA_ELECTRONICA, NOTA_CREDITO o NOTA_DEBITO")
     cliente_id:          int            = Field(..., description="ID del cliente receptor en MOD-04")
     pedido_id:           Optional[int]  = Field(default=None, description="ID del pedido asociado en MOD-05")
     codigo_tela:         Optional[str]  = Field(default=None, description="Código de tela para ajuste de Kardex")
@@ -48,7 +48,7 @@ class DocumentoElectronicoIn(BaseModel):
 class MovimientoCarteraIn(BaseModel):
     documento_id:        int   = Field(..., description="ID de la factura electrónica sobre la cual aplicar pago/abono")
     valor_pago:          float = Field(..., description="Monto pagado de contado o abonado a crédito (FUN-102/103)")
-    medio_pago:          str   = Field(default="TRANSFERENCIA", description="Medio de pago permitida ")
+    medio_pago:          str   = Field(default="TRANSFERENCIA", description="Medio de pago permitido: TRANSFERENCIA, EFECTIVO, CONSIGNACION o CHEQUE")
     correo_notificacion: str   = Field(default="cartera@cliente.co", description="Correo para envío de comprobante/estado de cuenta (FUN-105)")
     usuario_responsable: str   = Field(default="auxiliar_cartera", description="Auxiliar de cartera")
     rol_usuario:         str   = Field(default="AUXILIAR_CARTERA", description="Rol auxiliar de cartera")
@@ -68,7 +68,9 @@ class MovimientoCarteraIn(BaseModel):
 
 
 class EstadoDianPatchIn(BaseModel):
-    estado_dian: str = Field(..., description="Nuevo estado permitida (VALIDADA, PENDIENTE, RECHAZADA)")
+    estado_dian: str = Field(..., description="Nuevo estado permitido: VALIDADA, PENDIENTE o RECHAZADA")
+
+    model_config = ConfigDict(json_schema_extra={"example": {"estado_dian": "VALIDADA"}})
 
 
 # ── Esquemas Pydantic de SALIDA (*Out) ────────────────────────

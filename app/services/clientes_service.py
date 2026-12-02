@@ -104,7 +104,7 @@ class ClientesService:
         if datos.cupo_credito < 0 or datos.cupo_usado < 0 or not (0 <= datos.dias_plazo <= 120):
             raise ErrorParametrosClientes("Cupos no pueden ser negativos y días de plazo debe estar entre 0 y 120")
         if datos.rol_usuario.strip().upper() not in PAR_12_ROLES_CLIENTES:
-            raise ErrorParametrosClientes(f"Rol inválido permitida : {datos.rol_usuario}")
+            raise ErrorParametrosClientes(f"Rol no permitido: {datos.rol_usuario}")
 
         # RN-15: NIT único en maestro comercial y tributario
         if self.repo.obtener_por_nit(nit):
@@ -198,7 +198,7 @@ class ClientesService:
                 cliente.dias_plazo = datos.nuevos_dias_plazo
             elif accion == "CATEGORIZAR_CLIENTE":
                 if not datos.nuevo_tipo_cliente or datos.nuevo_tipo_cliente.strip().upper() not in PAR_10_TIPOS_CLIENTE:
-                    raise ErrorParametrosClientes(f"nuevo_tipo_cliente inválido permitida ")
+                    raise ErrorParametrosClientes(f"nuevo_tipo_cliente no permitido")
                 cliente.tipo_cliente = datos.nuevo_tipo_cliente.strip().upper()
 
             traza = self.repo.registrar_bitacora(f"CREDITO_{accion}", cliente.nit, datos.usuario_responsable)

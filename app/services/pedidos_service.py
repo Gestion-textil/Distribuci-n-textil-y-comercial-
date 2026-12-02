@@ -114,7 +114,7 @@ class PedidosService:
         if len(datos.codigo_cotizacion.strip()) < 3 or datos.cliente_id <= 0 or datos.metros_cotizados <= 0 or datos.vigencia_dias <= 0:
             raise ErrorParametrosPedidos("Código de cotización, cliente_id, metros_cotizados (>0) y vigencia_dias (>0) requeridos")
         if datos.rol_usuario.strip().upper() not in PAR_16_ROLES_PEDIDOS:
-            raise ErrorParametrosPedidos(f"Rol inválido permitida : {datos.rol_usuario}")
+            raise ErrorParametrosPedidos(f"Rol no permitido: {datos.rol_usuario}")
 
         if self.repo.obtener_cotizacion_por_codigo(datos.codigo_cotizacion):
             raise ErrorReglaNegocioPedidos(f"La cotización '{datos.codigo_cotizacion.strip().upper()}' ya existe")
@@ -187,7 +187,7 @@ class PedidosService:
     def formalizar_pedido(self, datos: PedidoIn, simular_falla: bool = False) -> PedidoOut:
         modalidad = datos.modalidad_venta.strip().upper()
         if modalidad not in PAR_13_MODALIDADES_VENTA:
-            raise ErrorParametrosPedidos(f"Modalidad inválida permitida : {modalidad}")
+            raise ErrorParametrosPedidos(f"Modalidad no permitida: {modalidad}")
         if len(datos.codigo_pedido.strip()) < 3 or len(datos.direccion_despacho.strip()) < 5:
             raise ErrorParametrosPedidos("codigo_pedido (>=3) y direccion_despacho (>=5) son obligatorios")
         if datos.metros_solicitados <= 0 or datos.precio_metro <= 0 or datos.entregas_parciales <= 0:

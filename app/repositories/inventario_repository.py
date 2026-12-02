@@ -5,6 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 import copy
+import os
 from datetime import datetime, timezone
 from typing import Any, Optional
 from app.domain.inventario import MovimientoKardex, RolloInventario
@@ -38,7 +39,8 @@ class InventarioRepository:
         self._sig_kardex_id = 2
 
     def verificar_disponibilidad(self, fuente: str = "BD_INVENTARIO", forzar_falla: bool = False) -> None:
-        if SIMULAR_FALLA_SERVIDOR or self.simular_falla_servidor or forzar_falla:
+        env_falla = os.getenv("SIMULAR_FALLA_SERVIDOR", "").strip().lower() in {"1", "true", "si", "sí"}
+        if SIMULAR_FALLA_SERVIDOR or self.simular_falla_servidor or forzar_falla or env_falla:
             incidente = {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "codigo": "503_DEPENDENCIA_NO_DISPONIBLE",

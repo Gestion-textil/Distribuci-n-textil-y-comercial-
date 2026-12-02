@@ -6,42 +6,56 @@
 
 ---
 
-## Arquitectura de 4 Capas (`app/`)
+## 1. Arquitectura de 4 Capas (`app/`)
 
 ```text
 ParcialCamiloT/
 ├── app/
-│   ├── domain/          # Catálogos PAR-XX, esquemas *In / *Out (success, mensaje, data) y entidades con to_response()
-│   ├── repositories/    # Persistencia en memoria (_seed), bitácora, snapshots y SIMULAR_FALLA_SERVIDOR (503) para AIN/AEX
-│   ├── services/        # Reglas de negocio RN-01..RN-36 e inyección de dependencias con excepciones tipadas (400, 404, 409, 503)
-│   └── api/             # Routers REST bajo /api/v1/... documentados con summary y description para OpenAPI / Swagger
+│   ├── domain/          # Valores permitidos, esquemas Pydantic *In / *Out (success, mensaje, data) y entidades con to_response()
+│   ├── repositories/    # Persistencia en memoria (_seed), bitácora auditable, snapshots y simulación 503 (SIMULAR_FALLA_SERVIDOR)
+│   ├── services/        # Lógica y reglas del negocio textil con excepciones tipadas (400, 404, 409 y 503)
+│   └── api/             # Routers REST bajo /api/v1/... documentados con ejemplos reales para Swagger UI
 ├── tests/
-│   └── test_historias_usuario.py  # Pruebas unitarias, integración y los 5 casos funcionales por historia
-├── main.py              # Registro de routers con app.include_router(...) y manejadores de contrato JSON
+│   └── test_historias_usuario.py  # Suite automatizada de las 15 historias de usuario y sus casos de error
+├── main.py              # Punto de entrada FastAPI, registro de routers y contrato JSON global
 └── requirements.txt
 ```
 
-## Cobertura de Módulos e Historias de Usuario (`HU-001` a `HU-015`)
+---
 
-| Módulo | Archivos en `app/` | Historias | Endpoints Principales | Reglas y Catálogos |
-|---|---|---|---|---|
-| **MOD-01** Inventario | `inventario*.py` | HU-001, HU-002 | `GET /api/v1/inventario/existencias`, `POST /api/v1/inventario/movimientos` | `PAR-01..03`, `RN-01..05` |
-| **MOD-02** Fraccionamiento | `fraccionamiento*.py` | HU-003, HU-004 | `POST /api/v1/fraccionamientos`, `POST /api/v1/fraccionamientos/control` | `PAR-04..06`, `RN-06..10`, `AIN-12` |
-| **MOD-03** Lotes | `lotes*.py` | HU-005, HU-006 | `POST /api/v1/lotes`, `GET /api/v1/lotes/trazabilidad` | `PAR-07..09`, `RN-11..14` |
-| **MOD-04** Clientes | `clientes*.py` | HU-007, HU-008 | `POST /api/v1/clientes`, `POST /api/v1/clientes/credito` | `PAR-10..12`, `RN-15..19` |
-| **MOD-05** Pedidos | `pedidos*.py` | HU-009, HU-010, HU-011 | `POST /api/v1/cotizaciones`, `POST /api/v1/pedidos`, `POST /api/v1/pedidos/despachos` | `PAR-13..16`, `RN-20..25`, `AIN-01..05` |
-| **MOD-06** Precios | `precios*.py` | HU-012, HU-013 | `POST /api/v1/precios/calcular`, `POST /api/v1/precios` | `PAR-17..19`, `RN-26..30`, `AIN-10` |
-| **MOD-07** Facturación | `facturacion*.py` | HU-014, HU-015 | `POST /api/v1/facturacion/documentos`, `POST /api/v1/cartera/movimientos` | `PAR-20..23`, `RN-31..36`, `AIN-06..09, 11`, `AEX` |
+## 2. Módulos e Historias de Usuario Implementadas (`HU-001` a `HU-015`)
 
-## Ejecución del Servidor y Pruebas
+| Módulo | Archivos en `app/` | Historias | Rutas Principales (`/api/v1/...`) |
+|---|---|---|---|
+| **MOD-01** Inventario y Stock | `inventario*.py` | `HU-001`, `HU-002` | `GET /api/v1/inventario/existencias`, `POST /api/v1/inventario/movimientos` |
+| **MOD-02** Fraccionamiento y Cortes | `fraccionamiento*.py` | `HU-003`, `HU-004` | `POST /api/v1/fraccionamientos`, `POST /api/v1/fraccionamientos/control` |
+| **MOD-03** Lotes y Trazabilidad | `lotes*.py` | `HU-005`, `HU-006` | `POST /api/v1/lotes`, `GET /api/v1/lotes/trazabilidad` |
+| **MOD-04** Clientes y Créditos | `clientes*.py` | `HU-007`, `HU-008` | `POST /api/v1/clientes`, `POST /api/v1/clientes/credito` |
+| **MOD-05** Cotizaciones y Pedidos | `pedidos*.py` | `HU-009`, `HU-010`, `HU-011` | `POST /api/v1/cotizaciones`, `POST /api/v1/pedidos`, `POST /api/v1/pedidos/despachos` |
+| **MOD-06** Precios y Tarifas | `precios*.py` | `HU-012`, `HU-013` | `POST /api/v1/precios/calcular`, `POST /api/v1/precios` |
+| **MOD-07** Facturación y Cartera | `facturacion*.py` | `HU-014`, `HU-015` | `POST /api/v1/facturacion/documentos`, `POST /api/v1/cartera/movimientos` |
+
+---
+
+## 3. Cómo levantar el servidor y abrir Swagger UI (Windows PowerShell)
 
 ```powershell
-# Activar entorno virtual
-.\venv\Scripts\activate
+cd C:\Users\catorres\Documents\ParcialCamiloT
+.\venv\Scripts\uvicorn.exe main:app --reload
+```
 
-# Levantar API REST (Swagger UI en http://127.0.0.1:8000/docs)
-uvicorn main:app --reload
+Luego abrir en el navegador: http://127.0.0.1:8000/docs
 
-# Ejecutar suite completa de pruebas unitarias y funcionales
-python -m unittest discover -s tests -v
+### Guía rápida para demostrar los 4 códigos en Swagger UI
+1. **`200` / `201` (Exitoso)**: abrir cualquier ruta, clic en **Try it out → Execute** (todos los formularios ya traen datos textiles reales precargados).
+2. **`409 Conflict` (Regla de negocio)**: volver a pulsar **Execute** con el mismo código único (duplicado), intentar cortar el rollo `4` (en cuarentena) o evaluar crédito del cliente `3` (en mora).
+3. **`400 Bad Request` (Datos inválidos)**: escribir una opción no permitida (ej. `"tipo_tela": "Carton"` o `"metros": -5`) o borrar un campo requerido.
+4. **`503 Service Unavailable` (Falla controlada)**: cambiar el selector **`simular_falla`** a **`true`** en Swagger UI (o definir `$env:SIMULAR_FALLA_SERVIDOR="true"`).
+
+---
+
+## 4. Ejecutar Pruebas Automatizadas
+
+```powershell
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
 ```

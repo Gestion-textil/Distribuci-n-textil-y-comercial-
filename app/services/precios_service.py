@@ -41,7 +41,7 @@ class PreciosService:
 
     def listar_tarifas(self, modalidad: str | None = None, simular_falla: bool = False) -> PrecioOut:
         if modalidad and modalidad.strip().upper() not in PAR_17_MODALIDADES_TARIFA:
-            raise ErrorParametrosPrecios(f"Modalidad inválida permitida : {modalidad}")
+            raise ErrorParametrosPrecios(f"Modalidad no permitida: {modalidad}")
         try:
             self.repo.verificar_disponibilidad("BD_PRECIOS_CATALOGO", forzar_falla=simular_falla)
             items = self.repo.obtener_todos()
@@ -93,7 +93,7 @@ class PreciosService:
         if datos.cantidad_metros <= 0 or not (0 <= datos.descuento_manual_pct <= 50):
             raise ErrorParametrosPrecios("cantidad_metros debe ser > 0 y descuento_manual_pct entre 0 y 50")
         if datos.rol_usuario.strip().upper() not in PAR_19_ROLES_PRECIOS:
-            raise ErrorParametrosPrecios(f"Rol inválido permitida : {datos.rol_usuario}")
+            raise ErrorParametrosPrecios(f"Rol no permitido: {datos.rol_usuario}")
 
         try:
             self.repo.verificar_disponibilidad("BD_PRECIOS_CALCULO", forzar_falla=simular_falla)

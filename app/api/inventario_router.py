@@ -9,6 +9,7 @@ from app.api import RESPUESTAS_CREACION, RESPUESTAS_LECTURA, RESPUESTAS_TRANSACC
 from app.domain.inventario import (
     CuarentenaPatchIn,
     ExistenciaIn,
+    ExistenciaUpdateIn,
     InventarioOut,
     MovimientoInventarioIn,
 )
@@ -36,12 +37,12 @@ service = InventarioService(repo=inventario_repository)
     summary="[HU-001] Consultar y controlar existencias multiformato",
     description=(
         "Consulta saldos de rollos cerrados y metraje detallista (FUN-001..007), "
-        "permitiendo filtrar por código de tela, categoría valores permitidos o stock crítico."
+        "permitiendo filtrar por código de tela, categoría textil o stock crítico."
     ),
 )
 def consultar_existencias(
     codigo_tela: Optional[str] = Query(default=None, description="Filtrar por código exacto de referencia"),
-    tipo_tela: Optional[str] = Query(default=None, description="Filtrar por tipo de tela permitida "),
+    tipo_tela: Optional[str] = Query(default=None, description="Filtrar por tipo de tela (Lino, Denim, Dril, Seda, Algodón, Poliéster)"),
     solo_criticos: bool = Query(default=False, description="Retornar únicamente referencias en stock crítico"),
     usuario_responsable: str = Query(default="encargado_bodega", description="Usuario que ejecuta la consulta"),
     simular_falla: bool = Query(default=False, description="Simula falla controlada 503 (Caso 5)"),
@@ -161,7 +162,7 @@ def obtener_existencia(id: int, simular_falla: bool = Query(default=False)):
     summary="Actualizar referencia de inventario completa",
     description="Reemplaza los atributos operativos y de costos de una existencia textil.",
 )
-def actualizar_existencia(id: int, datos: ExistenciaIn, simular_falla: bool = Query(default=False)):
+def actualizar_existencia(id: int, datos: ExistenciaUpdateIn, simular_falla: bool = Query(default=False)):
     try:
         return service.actualizar_existencia(id, datos, simular_falla=simular_falla)
     except ErrorParametrosInventario as e:

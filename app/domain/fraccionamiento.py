@@ -89,6 +89,15 @@ class AutorizacionMermaPatchIn(BaseModel):
     autorizado_supervisor: bool = Field(..., description="Aprueba o rechaza corte con merma alta")
     supervisor:            str  = Field(..., description="Nombre del supervisor que firma")
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "autorizado_supervisor": True,
+                "supervisor": "Supervisor General Bodega",
+            }
+        }
+    )
+
 
 # ── Esquemas Pydantic de SALIDA (*Out) ────────────────────────
 class FraccionamientoOut(BaseModel):

@@ -56,6 +56,26 @@ class ExistenciaIn(BaseModel):
     )
 
 
+class ExistenciaUpdateIn(ExistenciaIn):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "codigo_tela": "TEL-LINO-A",
+                "nombre_tela": "Lino Belga Imperial",
+                "tipo_tela": "Lino",
+                "rollos_cerrados": 10,
+                "metros_disponibles": 480.0,
+                "stock_minimo_metros": 100.0,
+                "costo_metro": 29000.0,
+                "estante": "PAS-A-EST-01",
+                "en_cuarentena": False,
+                "usuario_responsable": "encargado_bodega",
+                "rol_usuario": "ENCARGADO_BODEGA",
+            }
+        }
+    )
+
+
 class MovimientoInventarioIn(BaseModel):
     codigo_tela:         str   = Field(..., description="Código de la tela sobre la cual aplicar el movimiento")
     tipo_movimiento:     str   = Field(..., description="Operación permitida: ENTRADA_COMPRA, SALIDA_AVERIA, RESERVA_PEDIDO, LIBERACION_PEDIDO, AJUSTE_CONTEO, DESCARGA_FACTURA o REINGRESO_DEVOLUCION")
@@ -90,8 +110,8 @@ class CuarentenaPatchIn(BaseModel):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "en_cuarentena": True,
-                "motivo": "Revisión preventiva de tono y apresto",
+                "en_cuarentena": False,
+                "motivo": "Liberación tras inspección satisfactoria de tono y apresto",
                 "usuario_responsable": "encargado_bodega",
             }
         }

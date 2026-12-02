@@ -19,12 +19,12 @@ class LoteIn(BaseModel):
     fabricante:          str   = Field(..., description="Nombre del fabricante o proveedor textil")
     codigo_tela:         str   = Field(..., description="Referencia de tela asociada al lote")
     tono:                str   = Field(..., description="Tono y partida de tintura (FUN-041)")
-    pasillo:             str   = Field(default="PAS-A", description="Pasillo físico permitida ")
+    pasillo:             str   = Field(default="PAS-A", description="Pasillo físico permitido: PAS-A, PAS-B, PAS-C, PAS-D o MESA-SALDOS")
     estante:             str   = Field(..., description="Estantería física asignada (ej. EST-01)")
     metros_lote:         float = Field(..., description="Metraje recibido en el lote")
     merma_liquidada_dia: float = Field(default=0.0, description="Merma liquidada asociada en recepción/corte (FUN-030)")
     dias_antiguedad:     int   = Field(default=0, description="Días de ingreso en bodega para control FIFO")
-    estado_calidad:      str   = Field(default="APROBADO", description="Estado de calidad permitida ")
+    estado_calidad:      str   = Field(default="APROBADO", description="Estado de calidad permitido: APROBADO, EN_REVISION o BLOQUEADO_DEFECTO")
     ficha_tecnica:       str   = Field(default="FT-ESTANDAR", description="Código de ficha técnica y certificado (FUN-037/042)")
     usuario_responsable: str   = Field(default="jefe_bodega", description="Responsable de registro")
     rol_usuario:         str   = Field(default="JEFE_BODEGA", description="Rol operativo de bodega o calidad")
@@ -51,7 +51,7 @@ class LoteIn(BaseModel):
 
 
 class UbicacionLoteIn(BaseModel):
-    pasillo:             str = Field(..., description="Nuevo pasillo físico permitida ")
+    pasillo:             str = Field(..., description="Nuevo pasillo físico permitido: PAS-A, PAS-B, PAS-C, PAS-D o MESA-SALDOS")
     estante:             str = Field(..., description="Nuevo estante físico (ej. EST-04)")
     motivo_traslado:     str = Field(default="Reorganización de bodega", description="Justificación del traslado (FUN-035/039)")
     usuario_responsable: str = Field(default="jefe_bodega", description="Responsable de ubicación (FUN-043)")
@@ -69,9 +69,19 @@ class UbicacionLoteIn(BaseModel):
 
 
 class CalidadLotePatchIn(BaseModel):
-    estado_calidad:      str = Field(..., description="Nuevo estado permitida (APROBADO, EN_REVISION, BLOQUEADO_DEFECTO)")
+    estado_calidad:      str = Field(..., description="Nuevo estado permitido: APROBADO, EN_REVISION o BLOQUEADO_DEFECTO")
     observacion_calidad: str = Field(..., description="Hallazgo de inspección o certificado")
     usuario_responsable: str = Field(default="analista_calidad", description="Analista responsable")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "estado_calidad": "APROBADO",
+                "observacion_calidad": "Inspección de tono y resistencia superada",
+                "usuario_responsable": "analista_calidad",
+            }
+        }
+    )
 
 
 # ── Esquemas Pydantic de SALIDA (*Out) ────────────────────────

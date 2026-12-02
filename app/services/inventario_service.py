@@ -61,7 +61,7 @@ class InventarioService:
         simular_falla: bool = False,
     ) -> InventarioOut:
         if tipo_tela and tipo_tela.strip().title() not in PAR_01_TIPOS_TELA:
-            raise ErrorParametrosInventario(f"Filtro tipo_tela inválido permitida : '{tipo_tela}'")
+            raise ErrorParametrosInventario(f"Filtro tipo_tela no permitido: '{tipo_tela}'")
 
         try:
             self.repo.verificar_disponibilidad("BD_INVENTARIO_LECTURA", forzar_falla=simular_falla)
@@ -276,7 +276,7 @@ class InventarioService:
         if tipo not in {"BLOQUEO_CUARENTENA", "DESBLOQUEO_CUARENTENA"} and datos.metros <= 0:
             raise ErrorParametrosInventario("La cantidad de metros del movimiento debe ser mayor a 0")
         if datos.rol_usuario.strip().upper() not in PAR_03_ROLES_INVENTARIO:
-            raise ErrorParametrosInventario(f"Rol inválido permitida : {datos.rol_usuario}")
+            raise ErrorParametrosInventario(f"Rol no permitido: {datos.rol_usuario}")
 
         snap = self.repo.crear_snapshot()
         try:

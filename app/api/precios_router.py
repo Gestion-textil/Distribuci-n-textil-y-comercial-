@@ -38,7 +38,7 @@ service = PreciosService(
     responses=RESPUESTAS_LECTURA,
     response_model=PrecioOut,
     summary="[API-025] Consultar catálogo de tarifas por mayor y detal",
-    description="Lista las tarifas vigentes con margen real calculado, filtrables por modalidad valores permitidos.",
+    description="Lista las tarifas vigentes con margen real calculado, filtrables por modalidad comercial.",
 )
 def consultar_tarifas(
     modalidad: Optional[str] = Query(default=None, description="MAYORISTA, DETAL, ESPECIAL o TEMPORADA"),

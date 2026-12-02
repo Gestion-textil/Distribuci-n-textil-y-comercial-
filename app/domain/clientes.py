@@ -57,10 +57,10 @@ class ClienteIn(BaseModel):
 
 class EvaluacionCreditoIn(BaseModel):
     cliente_id:          int            = Field(..., description="ID del cliente a evaluar o ajustar")
-    accion:              str            = Field(..., description="Operación crediticia permitida ")
+    accion:              str            = Field(..., description="Operación permitida: EVALUAR_CARTERA, BLOQUEAR_MORA, DESBLOQUEAR_PAGO, MODIFICAR_PLAZO, ASIGNAR_CUPO o CATEGORIZAR_CLIENTE")
     nuevo_cupo:          Optional[float]= Field(default=None, description="Nuevo cupo autorizado cuando accion=ASIGNAR_CUPO")
     nuevos_dias_plazo:   Optional[int]  = Field(default=None, description="Nuevos días de plazo cuando accion=MODIFICAR_PLAZO")
-    nuevo_tipo_cliente:  Optional[str]  = Field(default=None, description="Nueva categoría permitida cuando accion=CATEGORIZAR_CLIENTE")
+    nuevo_tipo_cliente:  Optional[str]  = Field(default=None, description="Nueva categoría (MAYORISTA, DETALLISTA, CONFECCIONISTA, ESPECIAL) cuando accion=CATEGORIZAR_CLIENTE")
     monto_operacion:     float          = Field(default=0.0, description="Monto a evaluar contra el cupo disponible")
     observacion:         str            = Field(default="Evaluación de riesgo crediticio", description="Concepto del analista")
     usuario_responsable: str            = Field(default="analista_cartera", description="Analista de cartera")
@@ -85,18 +85,49 @@ class PerfilFiscalIn(BaseModel):
     razon_social:     str = Field(..., description="Razón social del RUT")
     ciudad:           str = Field(..., description="Ciudad fiscal")
     direccion_fiscal: str = Field(..., description="Dirección fiscal")
-    contacto_empresa: str = Field(default=" Contabilidad", description="Contacto tributario")
+    contacto_empresa: str = Field(default="Contabilidad", description="Contacto tributario")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "nit": "900452180-3",
+                "razon_social": "Confecciones Santander Sas",
+                "ciudad": "Bucaramanga",
+                "direccion_fiscal": "Parque Industrial Etapa 1 Bodega 8",
+                "contacto_empresa": "Departamento Contable",
+            }
+        }
+    )
 
 
 class CupoCreditoPutIn(BaseModel):
     cupo_credito:        float = Field(..., description="Nuevo cupo máximo autorizado")
     dias_plazo:          int   = Field(default=30, description="Días de plazo asociados")
-    autorizado_por:      str   = Field(..., description=" Analista o comité que aprueba")
+    autorizado_por:      str   = Field(..., description="Analista o comité que aprueba")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "cupo_credito": 30000000.0,
+                "dias_plazo": 60,
+                "autorizado_por": "Comité de Crédito Comercial",
+            }
+        }
+    )
 
 
 class MoraPatchIn(BaseModel):
     en_mora: bool = Field(..., description="Estado de mora")
     motivo:  str  = Field(..., description="Motivo de bloqueo o levantamiento por pago")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "en_mora": False,
+                "motivo": "Pago verificado y obligaciones al día",
+            }
+        }
+    )
 
 
 # ── Esquemas Pydantic de SALIDA (*Out) ────────────────────────

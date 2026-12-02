@@ -31,7 +31,7 @@ service = LotesService(repo=lotes_repository)
 
 @router.post(
     "",
-    responses=RESPUESTAS_TRANSACCION,
+    responses=RESPUESTAS_CREACION,
     response_model=LoteOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-005 / API-011] Liquidar mermas y registrar lotes",

@@ -51,7 +51,7 @@ class TarifaIn(BaseModel):
 
 class CalculoPrecioIn(BaseModel):
     codigo_tela:              str            = Field(..., description="Código de la tela a liquidar")
-    modalidad:                str            = Field(..., description="Modalidad permitida ")
+    modalidad:                str            = Field(..., description="Modalidad permitida: MAYORISTA, DETAL, ESPECIAL o TEMPORADA")
     cantidad_metros:          float          = Field(..., description="Cantidad solicitada en metros para simular volumen/corte")
     descuento_manual_pct:     float          = Field(default=0.0, description="Descuento manual adicional solicitado (FUN-078)")
     credencial_supervisor:    Optional[str]  = Field(default=None, description="Clave/firma de supervisor si descuento manual > 10% (API-027)")
@@ -75,6 +75,15 @@ class CalculoPrecioIn(BaseModel):
 class DescuentoTarifaPatchIn(BaseModel):
     descuento_porcentaje: float = Field(..., description="Nuevo porcentaje de descuento comercial")
     usuario_responsable:  str   = Field(default="supervisor_comercial", description="Responsable del ajuste")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "descuento_porcentaje": 6.0,
+                "usuario_responsable": "supervisor_comercial",
+            }
+        }
+    )
 
 
 # ── Esquemas Pydantic de SALIDA (*Out) ────────────────────────

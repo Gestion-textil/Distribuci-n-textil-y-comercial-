@@ -91,7 +91,7 @@ def crear_cotizacion(datos: CotizacionIn, simular_falla: bool = Query(default=Fa
     description="Consulta pedidos con filtro opcional por estado (RESERVADO, EN_ALISTAMIENTO, DESPACHADO, etc.).",
 )
 def listar_pedidos(
-    estado: Optional[str] = Query(default=None, description="Filtrar por estado permitida "),
+    estado: Optional[str] = Query(default=None, description="Filtrar por estado (COTIZADO, RESERVADO, EN_ALISTAMIENTO, EMPACADO, DESPACHADO, ENTREGADO, CANCELADO)"),
     simular_falla: bool = Query(default=False),
 ):
     try:

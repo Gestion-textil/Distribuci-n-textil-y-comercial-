@@ -104,7 +104,7 @@ class FacturacionService:
         if tipo in {"NOTA_CREDITO", "NOTA_DEBITO"} and (not datos.motivo_nota or len(datos.motivo_nota.strip()) < 3):
             raise ErrorParametrosFacturacion("motivo_nota es obligatorio para emitir Notas Crédito o Débito")
         if datos.rol_usuario.strip().upper() not in PAR_23_ROLES_FACTURACION:
-            raise ErrorParametrosFacturacion(f"Rol inválido permitida : {datos.rol_usuario}")
+            raise ErrorParametrosFacturacion(f"Rol no permitido: {datos.rol_usuario}")
 
         # RN-31: Consecutivo electrónico único
         if self.repo.obtener_por_numero(datos.numero_documento):
@@ -190,7 +190,7 @@ class FacturacionService:
         if datos.documento_id <= 0 or datos.valor_pago <= 0 or "@" not in datos.correo_notificacion:
             raise ErrorParametrosFacturacion("documento_id (>0), valor_pago (>0) y correo_notificacion válido son obligatorios")
         if datos.rol_usuario.strip().upper() not in PAR_23_ROLES_FACTURACION:
-            raise ErrorParametrosFacturacion(f"Rol inválido permitida : {datos.rol_usuario}")
+            raise ErrorParametrosFacturacion(f"Rol no permitido: {datos.rol_usuario}")
 
         snap_fac = self.repo.crear_snapshot()
         snap_cli = self.cli_repo.crear_snapshot()
@@ -251,7 +251,7 @@ class FacturacionService:
     def actualizar_estado_dian_patch(self, doc_id: int, datos: EstadoDianPatchIn) -> FacturacionOut:
         est = datos.estado_dian.strip().upper()
         if est not in PAR_21_ESTADOS_DIAN:
-            raise ErrorParametrosFacturacion(f"Estado DIAN inválido permitida : {est}")
+            raise ErrorParametrosFacturacion(f"Estado DIAN no permitido: {est}")
         doc = self.repo.obtener_por_id(doc_id)
         if not doc:
             raise ErrorRecursoNoEncontradoFacturacion(f"Documento {doc_id} no encontrado")

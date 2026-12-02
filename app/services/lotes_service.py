@@ -54,7 +54,7 @@ class LotesService:
         if datos.metros_lote <= 0 or datos.merma_liquidada_dia < 0 or datos.dias_antiguedad < 0:
             raise ErrorParametrosLotes("metros_lote debe ser > 0 y merma/antigüedad no negativas")
         if datos.rol_usuario.strip().upper() not in PAR_09_ROLES_LOTES:
-            raise ErrorParametrosLotes(f"Rol inválido permitida : {datos.rol_usuario}")
+            raise ErrorParametrosLotes(f"Rol no permitido: {datos.rol_usuario}")
 
         # RN-11: Código de lote único por proveedor/recepción
         if self.repo.obtener_por_codigo(datos.codigo_lote):
@@ -209,7 +209,7 @@ class LotesService:
     def actualizar_calidad(self, lote_id: int, datos: CalidadLotePatchIn) -> LoteOut:
         estado = datos.estado_calidad.strip().upper()
         if estado not in PAR_07_ESTADOS_CALIDAD:
-            raise ErrorParametrosLotes(f"Estado de calidad inválido permitida : {estado}")
+            raise ErrorParametrosLotes(f"Estado de calidad no permitido: {estado}")
         lote = self.repo.obtener_por_id(lote_id)
         if not lote:
             raise ErrorRecursoNoEncontradoLotes(f"Lote con id {lote_id} no encontrado")

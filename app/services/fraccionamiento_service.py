@@ -19,7 +19,7 @@ from app.repositories.inventario_repository import InventarioRepository
 
 
 class ErrorParametrosFraccionamiento(Exception):
-    """400 Bad Request: parámetros de corte inválidos o fuera de valores permitidos..06."""
+    """400 Bad Request: parámetros de corte inválidos o con opciones no permitidas."""
 
 
 class ErrorRecursoNoEncontradoFraccionamiento(Exception):
@@ -94,7 +94,7 @@ class FraccionamientoService:
         if datos.rollo_id <= 0 or datos.metros_cortados <= 0 or datos.metros_merma < 0:
             raise ErrorParametrosFraccionamiento("rollo_id y metros_cortados deben ser > 0, y metros_merma >= 0")
         if datos.rol_usuario.strip().upper() not in PAR_06_ROLES_CORTE:
-            raise ErrorParametrosFraccionamiento(f"Rol inválido permitida : {datos.rol_usuario}")
+            raise ErrorParametrosFraccionamiento(f"Rol no permitido: {datos.rol_usuario}")
 
         snap_frac = self.repo.crear_snapshot()
         snap_inv = self.inv_repo.crear_snapshot()

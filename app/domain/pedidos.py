@@ -118,9 +118,20 @@ class CancelacionPedidoIn(BaseModel):
     motivo:              str = Field(..., description="Motivo de cancelación y liberación de tela (API-024)")
     usuario_responsable: str = Field(default="asesor_comercial", description="Responsable de cancelación")
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "motivo": "Solicitud de cambio de referencia por parte del cliente",
+                "usuario_responsable": "asesor_comercial",
+            }
+        }
+    )
+
 
 class UrgenciaPedidoPatchIn(BaseModel):
     urgente: bool = Field(..., description="Marca o desmarca urgencia logística")
+
+    model_config = ConfigDict(json_schema_extra={"example": {"urgente": True}})
 
 
 # ── Esquemas Pydantic de SALIDA (*Out) ────────────────────────

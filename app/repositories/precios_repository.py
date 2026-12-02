@@ -5,6 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 import copy
+import os
 from datetime import datetime, timezone
 from typing import Any, Optional
 from app.domain.precios import TarifaComercial
@@ -34,7 +35,8 @@ class PreciosRepository:
         self._sig_id = 6
 
     def verificar_disponibilidad(self, fuente: str = "BD_PRECIOS", forzar_falla: bool = False) -> None:
-        if SIMULAR_FALLA_SERVIDOR or self.simular_falla_servidor or forzar_falla:
+        env_falla = os.getenv("SIMULAR_FALLA_SERVIDOR", "").strip().lower() in {"1", "true", "si", "sí"}
+        if SIMULAR_FALLA_SERVIDOR or self.simular_falla_servidor or forzar_falla or env_falla:
             self._incidentes.append({
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "codigo": "503_DEPENDENCIA_NO_DISPONIBLE",

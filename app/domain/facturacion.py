@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ── Catálogos válidos del dominio (PAR-XX) ────────────────────
 PAR_20_TIPOS_DOCUMENTO = {"FACTURA_ELECTRONICA", "NOTA_CREDITO", "NOTA_DEBITO"}
@@ -17,7 +17,7 @@ PAR_23_ROLES_FACTURACION = {"FACTURADOR", "AUXILIAR_CARTERA", "CONTADOR"}
 # ── Esquemas Pydantic de ENTRADA (*In) ────────────────────────
 class DocumentoElectronicoIn(BaseModel):
     numero_documento:    str            = Field(..., description="Consecutivo fiscal único (ej. FEV-1005 o NCE-0102)")
-    tipo_documento:      str            = Field(default="FACTURA_ELECTRONICA", description="Tipo según PAR-20")
+    tipo_documento:      str            = Field(default="FACTURA_ELECTRONICA", description="Tipo permitida ")
     cliente_id:          int            = Field(..., description="ID del cliente receptor en MOD-04")
     pedido_id:           Optional[int]  = Field(default=None, description="ID del pedido asociado en MOD-05")
     codigo_tela:         Optional[str]  = Field(default=None, description="Código de tela para ajuste de Kardex")
@@ -27,20 +27,48 @@ class DocumentoElectronicoIn(BaseModel):
     aplica_ica_municipal:bool           = Field(default=True, description="Calcula retención de ICA municipal 0.966% (FUN-099)")
     motivo_nota:         Optional[str]  = Field(default=None, description="Motivo obligatorio para NOTA_CREDITO o NOTA_DEBITO")
     usuario_responsable: str            = Field(default="facturador_dian", description="Facturador responsable")
-    rol_usuario:         str            = Field(default="FACTURADOR", description="Rol según PAR-23")
+    rol_usuario:         str            = Field(default="FACTURADOR", description="Rol de facturación electrónica")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "numero_documento": "FEV-1010",
+                "tipo_documento": "FACTURA_ELECTRONICA",
+                "cliente_id": 1,
+                "pedido_id": 1,
+                "exento_iva": False,
+                "aplica_ica_municipal": True,
+                "usuario_responsable": "facturador_dian",
+                "rol_usuario": "FACTURADOR",
+            }
+        }
+    )
 
 
 class MovimientoCarteraIn(BaseModel):
     documento_id:        int   = Field(..., description="ID de la factura electrónica sobre la cual aplicar pago/abono")
     valor_pago:          float = Field(..., description="Monto pagado de contado o abonado a crédito (FUN-102/103)")
-    medio_pago:          str   = Field(default="TRANSFERENCIA", description="Medio de pago según PAR-22")
+    medio_pago:          str   = Field(default="TRANSFERENCIA", description="Medio de pago permitida ")
     correo_notificacion: str   = Field(default="cartera@cliente.co", description="Correo para envío de comprobante/estado de cuenta (FUN-105)")
     usuario_responsable: str   = Field(default="auxiliar_cartera", description="Auxiliar de cartera")
-    rol_usuario:         str   = Field(default="AUXILIAR_CARTERA", description="Rol según PAR-23")
+    rol_usuario:         str   = Field(default="AUXILIAR_CARTERA", description="Rol auxiliar de cartera")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "documento_id": 2,
+                "valor_pago": 500000.0,
+                "medio_pago": "TRANSFERENCIA",
+                "correo_notificacion": "pagos@modareal.co",
+                "usuario_responsable": "auxiliar_cartera",
+                "rol_usuario": "AUXILIAR_CARTERA",
+            }
+        }
+    )
 
 
 class EstadoDianPatchIn(BaseModel):
-    estado_dian: str = Field(..., description="Nuevo estado según PAR-21 (VALIDADA, PENDIENTE, RECHAZADA)")
+    estado_dian: str = Field(..., description="Nuevo estado permitida (VALIDADA, PENDIENTE, RECHAZADA)")
 
 
 # ── Esquemas Pydantic de SALIDA (*Out) ────────────────────────

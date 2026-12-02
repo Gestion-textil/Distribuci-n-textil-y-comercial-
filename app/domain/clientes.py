@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ── Catálogos válidos del dominio (PAR-XX) ────────────────────
 PAR_10_TIPOS_CLIENTE = {"MAYORISTA", "DETALLISTA", "CONFECCIONISTA", "ESPECIAL"}
@@ -27,25 +27,57 @@ class ClienteIn(BaseModel):
     ciudad:              str   = Field(..., description="Ciudad fiscal del cliente")
     direccion_fiscal:    str   = Field(default="Zona Industrial", description="Dirección registrada en el RUT")
     contacto_empresa:    str   = Field(default="Gerencia Comercial", description="Contacto principal (FUN-055)")
-    tipo_cliente:        str   = Field(..., description="Categoría según PAR-10 (MAYORISTA, DETALLISTA, CONFECCIONISTA, ESPECIAL)")
+    tipo_cliente:        str   = Field(..., description="Categoría permitida (MAYORISTA, DETALLISTA, CONFECCIONISTA, ESPECIAL)")
     cupo_credito:        float = Field(default=0.0, description="Cupo máximo de crédito autorizado en COP")
     cupo_usado:          float = Field(default=0.0, description="Cupo actualmente comprometido en COP")
     dias_plazo:          int   = Field(default=30, description="Días de plazo autorizados (0 a 120)")
     en_mora:             bool  = Field(default=False, description="Indica si presenta facturas vencidas")
     usuario_responsable: str   = Field(default="admin_comercial", description="Usuario responsable")
-    rol_usuario:         str   = Field(default="ADMINISTRADOR_COMERCIAL", description="Rol según PAR-12")
+    rol_usuario:         str   = Field(default="ADMINISTRADOR_COMERCIAL", description="Rol comercial o de cartera")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "nit": "900888444-1",
+                "razon_social": "Textiles Del Oriente Sas",
+                "ciudad": "Bucaramanga",
+                "direccion_fiscal": "Carrera 33 # 45-10 Cabecera",
+                "contacto_empresa": "Carolina Rueda",
+                "tipo_cliente": "MAYORISTA",
+                "cupo_credito": 18000000.0,
+                "cupo_usado": 0.0,
+                "dias_plazo": 60,
+                "en_mora": False,
+                "usuario_responsable": "admin_comercial",
+                "rol_usuario": "ADMINISTRADOR_COMERCIAL",
+            }
+        }
+    )
 
 
 class EvaluacionCreditoIn(BaseModel):
     cliente_id:          int            = Field(..., description="ID del cliente a evaluar o ajustar")
-    accion:              str            = Field(..., description="Operación crediticia según PAR-11")
+    accion:              str            = Field(..., description="Operación crediticia permitida ")
     nuevo_cupo:          Optional[float]= Field(default=None, description="Nuevo cupo autorizado cuando accion=ASIGNAR_CUPO")
     nuevos_dias_plazo:   Optional[int]  = Field(default=None, description="Nuevos días de plazo cuando accion=MODIFICAR_PLAZO")
-    nuevo_tipo_cliente:  Optional[str]  = Field(default=None, description="Nueva categoría según PAR-10 cuando accion=CATEGORIZAR_CLIENTE")
+    nuevo_tipo_cliente:  Optional[str]  = Field(default=None, description="Nueva categoría permitida cuando accion=CATEGORIZAR_CLIENTE")
     monto_operacion:     float          = Field(default=0.0, description="Monto a evaluar contra el cupo disponible")
     observacion:         str            = Field(default="Evaluación de riesgo crediticio", description="Concepto del analista")
     usuario_responsable: str            = Field(default="analista_cartera", description="Analista de cartera")
-    rol_usuario:         str            = Field(default="ANALISTA_CARTERA", description="Rol según PAR-12")
+    rol_usuario:         str            = Field(default="ANALISTA_CARTERA", description="Rol de cartera")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "cliente_id": 1,
+                "accion": "EVALUAR_CARTERA",
+                "monto_operacion": 3000000.0,
+                "observacion": "Validación crediticia previa a pedido mayorista",
+                "usuario_responsable": "analista_cartera",
+                "rol_usuario": "ANALISTA_CARTERA",
+            }
+        }
+    )
 
 
 class PerfilFiscalIn(BaseModel):

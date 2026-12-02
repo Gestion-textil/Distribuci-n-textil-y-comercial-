@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ── Catálogos válidos del dominio (PAR-XX) ────────────────────
 PAR_01_TIPOS_TELA = {"Algodón", "Algodon", "Lino", "Denim", "Dril", "Seda", "Poliéster", "Poliester"}
@@ -27,7 +27,7 @@ PAR_03_ROLES_INVENTARIO = {"ENCARGADO_BODEGA", "JEFE_BODEGA", "SUPERVISOR_BODEGA
 class ExistenciaIn(BaseModel):
     codigo_tela:         str   = Field(..., description="Código único de referencia textil (ej. TEL-LINO-A)")
     nombre_tela:         str   = Field(..., description="Nombre comercial de la tela")
-    tipo_tela:           str   = Field(..., description="Categoría según PAR-01 (Lino, Denim, Dril, Seda, Algodón, Poliéster)")
+    tipo_tela:           str   = Field(..., description="Categoría textil permitida: Lino, Denim, Dril, Seda, Algodón o Poliéster")
     rollos_cerrados:     int   = Field(..., description="Cantidad de rollos completos cerrados")
     metros_disponibles:  float = Field(..., description="Metraje libre disponible para venta")
     stock_minimo_metros: float = Field(..., description="Umbral mínimo en metros para alerta de stock crítico")
@@ -35,24 +35,67 @@ class ExistenciaIn(BaseModel):
     estante:             str   = Field(default="PAS-A-EST-01", description="Ubicación física del rollo en bodega")
     en_cuarentena:       bool  = Field(default=False, description="Estado de bloqueo por cuarentena")
     usuario_responsable: str   = Field(default="encargado_bodega", description="Usuario que ejecuta la operación")
-    rol_usuario:         str   = Field(default="ENCARGADO_BODEGA", description="Rol operativo según PAR-03")
+    rol_usuario:         str   = Field(default="ENCARGADO_BODEGA", description="Rol operativo autorizado de bodega")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "codigo_tela": "TEL-ALGODON-E",
+                "nombre_tela": "Algodon Pima Peruano",
+                "tipo_tela": "Algodón",
+                "rollos_cerrados": 6,
+                "metros_disponibles": 300.0,
+                "stock_minimo_metros": 80.0,
+                "costo_metro": 24500.0,
+                "estante": "PAS-A-EST-02",
+                "en_cuarentena": False,
+                "usuario_responsable": "encargado_bodega",
+                "rol_usuario": "ENCARGADO_BODEGA",
+            }
+        }
+    )
 
 
 class MovimientoInventarioIn(BaseModel):
     codigo_tela:         str   = Field(..., description="Código de la tela sobre la cual aplicar el movimiento")
-    tipo_movimiento:     str   = Field(..., description="Operación según PAR-02 (ej. RESERVA_PEDIDO, ENTRADA_COMPRA, SALIDA_AVERIA)")
+    tipo_movimiento:     str   = Field(..., description="Operación permitida: ENTRADA_COMPRA, SALIDA_AVERIA, RESERVA_PEDIDO, LIBERACION_PEDIDO, AJUSTE_CONTEO, DESCARGA_FACTURA o REINGRESO_DEVOLUCION")
     metros:              float = Field(..., description="Cantidad en metros involucrada en el movimiento")
     rollos:              int   = Field(default=0, description="Cantidad de rollos involucrados (opcional)")
     referencia_origen:   str   = Field(default="OP-MANUAL", description="Remisión, pedido o factura asociada")
     motivo:              str   = Field(..., description="Justificación o evidencia auditable del movimiento")
     usuario_responsable: str   = Field(default="encargado_bodega", description="Usuario responsable de bodega")
-    rol_usuario:         str   = Field(default="ENCARGADO_BODEGA", description="Rol operativo según PAR-03")
+    rol_usuario:         str   = Field(default="ENCARGADO_BODEGA", description="Rol operativo autorizado de bodega")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "codigo_tela": "TEL-LINO-A",
+                "tipo_movimiento": "ENTRADA_COMPRA",
+                "metros": 50.0,
+                "rollos": 1,
+                "referencia_origen": "REM-2026-105",
+                "motivo": "Ingreso de rollo nuevo verificado por remisión",
+                "usuario_responsable": "encargado_bodega",
+                "rol_usuario": "ENCARGADO_BODEGA",
+            }
+        }
+    )
 
 
 class CuarentenaPatchIn(BaseModel):
     en_cuarentena:       bool = Field(..., description="True para bloquear en cuarentena, False para desbloquear")
     motivo:              str  = Field(..., description="Motivo de inspección o liberación de calidad")
     usuario_responsable: str  = Field(default="encargado_bodega", description="Usuario responsable")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "en_cuarentena": True,
+                "motivo": "Revisión preventiva de tono y apresto",
+                "usuario_responsable": "encargado_bodega",
+            }
+        }
+    )
 
 
 # ── Esquemas Pydantic de SALIDA (*Out) ────────────────────────

@@ -5,7 +5,7 @@
 
 from typing import Optional
 from fastapi import APIRouter, Query, status
-from app.api import RESPUESTAS_ESTANDAR, respuesta_error
+from app.api import RESPUESTAS_CREACION, RESPUESTAS_LECTURA, RESPUESTAS_TRANSACCION, respuesta_error
 from app.domain.inventario import (
     CuarentenaPatchIn,
     ExistenciaIn,
@@ -24,7 +24,6 @@ from app.services.inventario_service import (
 router = APIRouter(
     prefix="/api/v1/inventario",
     tags=["MOD-01 · Inventario y Stock (HU-001, HU-002)"],
-    responses=RESPUESTAS_ESTANDAR,
 )
 
 service = InventarioService(repo=inventario_repository)
@@ -32,16 +31,17 @@ service = InventarioService(repo=inventario_repository)
 
 @router.get(
     "/existencias",
+    responses=RESPUESTAS_LECTURA,
     response_model=InventarioOut,
     summary="[HU-001] Consultar y controlar existencias multiformato",
     description=(
         "Consulta saldos de rollos cerrados y metraje detallista (FUN-001..007), "
-        "permitiendo filtrar por código de tela, categoría PAR-01 o stock crítico."
+        "permitiendo filtrar por código de tela, categoría valores permitidos o stock crítico."
     ),
 )
 def consultar_existencias(
     codigo_tela: Optional[str] = Query(default=None, description="Filtrar por código exacto de referencia"),
-    tipo_tela: Optional[str] = Query(default=None, description="Filtrar por tipo de tela según PAR-01"),
+    tipo_tela: Optional[str] = Query(default=None, description="Filtrar por tipo de tela permitida "),
     solo_criticos: bool = Query(default=False, description="Retornar únicamente referencias en stock crítico"),
     usuario_responsable: str = Query(default="encargado_bodega", description="Usuario que ejecuta la consulta"),
     simular_falla: bool = Query(default=False, description="Simula falla controlada 503 (Caso 5)"),
@@ -58,6 +58,7 @@ def consultar_existencias(
 
 @router.get(
     "/stock",
+    responses=RESPUESTAS_LECTURA,
     response_model=InventarioOut,
     summary="[API-001] Consultar disponibilidad puntual de stock",
     description="Consulta existencias disponibles en rollos cerrados y metros por código de tela.",
@@ -78,6 +79,7 @@ def consultar_stock_puntual(
 
 @router.get(
     "/alertas-stock-critico",
+    responses=RESPUESTAS_LECTURA,
     response_model=InventarioOut,
     summary="[API-005] Listar alertas de stock crítico",
     description="Lista las referencias textiles que alcanzaron o bajaron del umbral mínimo de reposición (FUN-007).",
@@ -93,10 +95,11 @@ def alertas_stock_critico(simular_falla: bool = Query(default=False)):
 
 @router.post(
     "/existencias",
+    responses=RESPUESTAS_CREACION,
     response_model=InventarioOut,
     status_code=status.HTTP_201_CREATED,
     summary="[API-002] Registrar nueva referencia textil en inventario",
-    description="Crea una nueva referencia en rollos y metros validando catálogo PAR-01 y reglas RN-01..RN-02.",
+    description="Crea una nueva referencia en rollos y metros validando categoría textil, código único y saldo inicial.",
 )
 def crear_existencia(datos: ExistenciaIn, simular_falla: bool = Query(default=False)):
     try:
@@ -111,6 +114,7 @@ def crear_existencia(datos: ExistenciaIn, simular_falla: bool = Query(default=Fa
 
 @router.post(
     "/movimientos",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=InventarioOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-002] Gestionar movimientos y reservas de inventario",
@@ -134,6 +138,7 @@ def registrar_movimiento(datos: MovimientoInventarioIn, simular_falla: bool = Qu
 
 @router.get(
     "/existencias/{id}",
+    responses=RESPUESTAS_LECTURA,
     response_model=InventarioOut,
     summary="Consultar existencia textil por ID",
     description="Obtiene los datos detallados de una referencia de inventario por identificador.",
@@ -151,6 +156,7 @@ def obtener_existencia(id: int, simular_falla: bool = Query(default=False)):
 
 @router.put(
     "/existencias/{id}",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=InventarioOut,
     summary="Actualizar referencia de inventario completa",
     description="Reemplaza los atributos operativos y de costos de una existencia textil.",
@@ -170,6 +176,7 @@ def actualizar_existencia(id: int, datos: ExistenciaIn, simular_falla: bool = Qu
 
 @router.patch(
     "/existencias/{id}/cuarentena",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=InventarioOut,
     summary="[API-004] Bloquear o desbloquear tela en cuarentena",
     description="Cambia el estado de cuarentena de calidad dejando evidencia auditable en Kardex (FUN-005/006).",
@@ -187,9 +194,10 @@ def cambiar_cuarentena(id: int, datos: CuarentenaPatchIn, simular_falla: bool = 
 
 @router.delete(
     "/existencias/{id}",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=InventarioOut,
     summary="Eliminar referencia de inventario",
-    description="Elimina un registro de inventario verificando que no posea metraje reservado activo (RN-03).",
+    description="Elimina un registro de inventario verificando que no posea metraje reservado activo.",
 )
 def eliminar_existencia(id: int, simular_falla: bool = Query(default=False)):
     try:

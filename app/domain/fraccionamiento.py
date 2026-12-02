@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ── Catálogos válidos del dominio (PAR-XX) ────────────────────
 PAR_04_TIPOS_CORTE = {"DETAL", "MAYORISTA", "MUESTRA", "REPOSICION"}
@@ -23,27 +23,66 @@ class FraccionamientoIn(BaseModel):
     rollo_id:            int   = Field(..., description="Identificador del rollo origen en inventario")
     metros_cortados:     float = Field(..., description="Metraje solicitado a fraccionar")
     metros_merma:        float = Field(default=0.0, description="Metraje perdido por desperdicio en el corte")
-    tipo_corte:          str   = Field(default="DETAL", description="Modalidad según PAR-04 (DETAL, MAYORISTA, MUESTRA, REPOSICION)")
+    tipo_corte:          str   = Field(default="DETAL", description="Modalidad permitida (DETAL, MAYORISTA, MUESTRA, REPOSICION)")
     codigo_retazo:       Optional[str] = Field(default=None, description="Código de retazo asignado (se autogenera si se omite)")
     autorizado_supervisor: bool = Field(default=False, description="Indica si cuenta con aval para merma entre 5% y 15% (FUN-028)")
     usuario_responsable: str   = Field(default="operario_corte", description="Operario responsable del corte")
-    rol_usuario:         str   = Field(default="OPERARIO_CORTE", description="Rol operativo según PAR-06")
+    rol_usuario:         str   = Field(default="OPERARIO_CORTE", description="Rol operativo del área de corte")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "rollo_id": 1,
+                "metros_cortados": 20.0,
+                "metros_merma": 0.4,
+                "tipo_corte": "DETAL",
+                "codigo_retazo": "RET-2026-10",
+                "autorizado_supervisor": False,
+                "usuario_responsable": "operario_corte",
+                "rol_usuario": "OPERARIO_CORTE",
+            }
+        }
+    )
 
 
 class ControlCorteIn(BaseModel):
     rollo_id:            int   = Field(..., description="ID del rollo sobre el cual ejecutar control de saldos/muestras")
-    operacion_control:   str   = Field(..., description="Operación según PAR-05 (CORTE_MUESTRA, UNION_SOBRANTES, REPORTE_DESPERDICIO, AUTORIZAR_MERMA_ALTA)")
+    operacion_control:   str   = Field(..., description="Operación permitida (CORTE_MUESTRA, UNION_SOBRANTES, REPORTE_DESPERDICIO, AUTORIZAR_MERMA_ALTA)")
     metros_operacion:    float = Field(..., description="Metraje involucrado en la muestra, unión o desperdicio")
     corte_id:            Optional[int] = Field(default=None, description="ID del corte existente (requerido para AUTORIZAR_MERMA_ALTA)")
     observacion:         str   = Field(..., description="Detalle técnico del control o justificación")
     usuario_responsable: str   = Field(default="supervisor_bodega", description="Supervisor responsable")
-    rol_usuario:         str   = Field(default="SUPERVISOR_BODEGA", description="Rol según PAR-06")
+    rol_usuario:         str   = Field(default="SUPERVISOR_BODEGA", description="Rol supervisor de bodega")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "rollo_id": 2,
+                "operacion_control": "CORTE_MUESTRA",
+                "metros_operacion": 1.5,
+                "corte_id": None,
+                "observacion": "Muestra comercial solicitada por asesor",
+                "usuario_responsable": "supervisor_bodega",
+                "rol_usuario": "SUPERVISOR_BODEGA",
+            }
+        }
+    )
 
 
 class ReversionCorteIn(BaseModel):
     corte_id:            int = Field(..., description="Identificador del corte a anular y restituir (API-007)")
     motivo:              str = Field(..., description="Motivo de reversión del corte")
     usuario_responsable: str = Field(default="supervisor_bodega", description="Responsable que autoriza la reversión")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "corte_id": 1,
+                "motivo": "Pedido cancelado antes de despacho, reintegro al rollo",
+                "usuario_responsable": "supervisor_bodega",
+            }
+        }
+    )
 
 
 class AutorizacionMermaPatchIn(BaseModel):

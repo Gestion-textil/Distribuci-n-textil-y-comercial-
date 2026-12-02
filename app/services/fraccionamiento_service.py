@@ -19,7 +19,7 @@ from app.repositories.inventario_repository import InventarioRepository
 
 
 class ErrorParametrosFraccionamiento(Exception):
-    """400 Bad Request: parámetros de corte inválidos o fuera de PAR-04..06."""
+    """400 Bad Request: parámetros de corte inválidos o fuera de valores permitidos..06."""
 
 
 class ErrorRecursoNoEncontradoFraccionamiento(Exception):
@@ -90,11 +90,11 @@ class FraccionamientoService:
     def ejecutar_fraccionamiento(self, datos: FraccionamientoIn, simular_falla: bool = False) -> FraccionamientoOut:
         tipo = datos.tipo_corte.strip().upper()
         if tipo not in PAR_04_TIPOS_CORTE:
-            raise ErrorParametrosFraccionamiento(f"Tipo de corte inválido. Catálogo PAR-04: {sorted(PAR_04_TIPOS_CORTE)}")
+            raise ErrorParametrosFraccionamiento(f"Tipo de corte inválido. Valores permitidos: {sorted(PAR_04_TIPOS_CORTE)}")
         if datos.rollo_id <= 0 or datos.metros_cortados <= 0 or datos.metros_merma < 0:
             raise ErrorParametrosFraccionamiento("rollo_id y metros_cortados deben ser > 0, y metros_merma >= 0")
         if datos.rol_usuario.strip().upper() not in PAR_06_ROLES_CORTE:
-            raise ErrorParametrosFraccionamiento(f"Rol inválido según PAR-06: {datos.rol_usuario}")
+            raise ErrorParametrosFraccionamiento(f"Rol inválido permitida : {datos.rol_usuario}")
 
         snap_frac = self.repo.crear_snapshot()
         snap_inv = self.inv_repo.crear_snapshot()
@@ -106,27 +106,27 @@ class FraccionamientoService:
 
             # RN-06: No fraccionar un rollo bloqueado en cuarentena
             if rollo.en_cuarentena:
-                raise ErrorReglaNegocioFraccionamiento(f"RN-06: El rollo {rollo.id} ({rollo.codigo_tela}) está en cuarentena")
+                raise ErrorReglaNegocioFraccionamiento(f"El rollo {rollo.id} ({rollo.codigo_tela}) está en cuarentena")
 
             # RN-07: El corte + merma no puede dejar stock negativo en el rollo
             consumo = round(datos.metros_cortados + datos.metros_merma, 2)
             if consumo > rollo.metros_disponibles:
                 raise ErrorReglaNegocioFraccionamiento(
-                    f"RN-07: Consumo total ({consumo}m) supera el saldo disponible del rollo ({rollo.metros_disponibles}m)"
+                    f"Consumo total ({consumo}m) supera el saldo disponible del rollo ({rollo.metros_disponibles}m)"
                 )
 
             # RN-08: Tope máximo de merma 15%; entre 5% y 15% exige autorización de supervisor (FUN-028)
             pct_merma = (datos.metros_merma / datos.metros_cortados) * 100.0
             if pct_merma > 15.0:
-                raise ErrorReglaNegocioFraccionamiento(f"RN-08: La merma ({pct_merma:.2f}%) supera el máximo permitido del 15%")
+                raise ErrorReglaNegocioFraccionamiento(f"La merma ({pct_merma:.2f}%) supera el máximo permitido del 15%")
             if pct_merma > 5.0 and not datos.autorizado_supervisor:
                 raise ErrorReglaNegocioFraccionamiento(
-                    f"RN-08: Merma alta ({pct_merma:.2f}% > 5%) requiere autorización expresa del supervisor"
+                    f"Merma alta ({pct_merma:.2f}% > 5%) requiere autorización expresa del supervisor"
                 )
 
             # RN-09: Código de retazo único
             if datos.codigo_retazo and self.repo.obtener_por_retazo(datos.codigo_retazo):
-                raise ErrorReglaNegocioFraccionamiento(f"RN-09: El código de retazo '{datos.codigo_retazo}' ya existe")
+                raise ErrorReglaNegocioFraccionamiento(f"El código de retazo '{datos.codigo_retazo}' ya existe")
 
             saldo_inicial = rollo.metros_disponibles
             corte = self.repo.crear_corte(
@@ -169,7 +169,7 @@ class FraccionamientoService:
     def controlar_saldos_y_muestras(self, datos: ControlCorteIn, simular_falla: bool = False) -> FraccionamientoOut:
         op = datos.operacion_control.strip().upper()
         if op not in PAR_05_OPERACIONES_CONTROL:
-            raise ErrorParametrosFraccionamiento(f"Operación inválida. Catálogo PAR-05: {sorted(PAR_05_OPERACIONES_CONTROL)}")
+            raise ErrorParametrosFraccionamiento(f"Operación inválida. Valores permitidos: {sorted(PAR_05_OPERACIONES_CONTROL)}")
         if datos.metros_operacion <= 0:
             raise ErrorParametrosFraccionamiento("metros_operacion debe ser mayor a 0")
         if len(datos.observacion.strip()) < 3:
@@ -188,9 +188,9 @@ class FraccionamientoService:
             if op == "CORTE_MUESTRA":
                 # RN-10: Corte de muestra comercial no puede exceder 3 metros
                 if datos.metros_operacion > 3.0:
-                    raise ErrorReglaNegocioFraccionamiento("RN-10: Un corte de muestra comercial no puede superar 3.0 metros")
+                    raise ErrorReglaNegocioFraccionamiento("Un corte de muestra comercial no puede superar 3.0 metros")
                 if rollo.metros_disponibles < datos.metros_operacion:
-                    raise ErrorReglaNegocioFraccionamiento("RN-07: Saldo insuficiente en el rollo para extraer muestra")
+                    raise ErrorReglaNegocioFraccionamiento("Saldo insuficiente en el rollo para extraer muestra")
                 corte = self.repo.crear_corte(
                     rollo_id=rollo.id,
                     codigo_tela=rollo.codigo_tela,
@@ -209,7 +209,7 @@ class FraccionamientoService:
                 resultado_op["metros_reintegrados"] = datos.metros_operacion
             elif op == "REPORTE_DESPERDICIO":
                 if rollo.metros_disponibles < datos.metros_operacion:
-                    raise ErrorReglaNegocioFraccionamiento("RN-07: El desperdicio reportado supera el saldo del rollo")
+                    raise ErrorReglaNegocioFraccionamiento("El desperdicio reportado supera el saldo del rollo")
                 self.inv_repo.ain_actualizar_corte_kardex(rollo.id, -datos.metros_operacion, "MERMA-CONTROL")
                 resultado_op["desperdicio_registrado"] = datos.metros_operacion
             elif op == "AUTORIZAR_MERMA_ALTA":
@@ -256,7 +256,7 @@ class FraccionamientoService:
             if not corte:
                 raise ErrorRecursoNoEncontradoFraccionamiento(f"Corte {datos.corte_id} no encontrado")
             if corte.revertido:
-                raise ErrorReglaNegocioFraccionamiento(f"RN-09: El corte {corte.id} ya fue revertido previamente")
+                raise ErrorReglaNegocioFraccionamiento(f"El corte {corte.id} ya fue revertido previamente")
 
             restituir = round(corte.metros_cortados + corte.metros_merma, 2)
             corte.revertido = True

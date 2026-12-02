@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ── Catálogos válidos del dominio (PAR-XX) ────────────────────
 PAR_07_ESTADOS_CALIDAD = {"APROBADO", "EN_REVISION", "BLOQUEADO_DEFECTO"}
@@ -19,26 +19,57 @@ class LoteIn(BaseModel):
     fabricante:          str   = Field(..., description="Nombre del fabricante o proveedor textil")
     codigo_tela:         str   = Field(..., description="Referencia de tela asociada al lote")
     tono:                str   = Field(..., description="Tono y partida de tintura (FUN-041)")
-    pasillo:             str   = Field(default="PAS-A", description="Pasillo físico según PAR-08")
+    pasillo:             str   = Field(default="PAS-A", description="Pasillo físico permitida ")
     estante:             str   = Field(..., description="Estantería física asignada (ej. EST-01)")
     metros_lote:         float = Field(..., description="Metraje recibido en el lote")
     merma_liquidada_dia: float = Field(default=0.0, description="Merma liquidada asociada en recepción/corte (FUN-030)")
     dias_antiguedad:     int   = Field(default=0, description="Días de ingreso en bodega para control FIFO")
-    estado_calidad:      str   = Field(default="APROBADO", description="Estado de calidad según PAR-07")
+    estado_calidad:      str   = Field(default="APROBADO", description="Estado de calidad permitida ")
     ficha_tecnica:       str   = Field(default="FT-ESTANDAR", description="Código de ficha técnica y certificado (FUN-037/042)")
     usuario_responsable: str   = Field(default="jefe_bodega", description="Responsable de registro")
-    rol_usuario:         str   = Field(default="JEFE_BODEGA", description="Rol según PAR-09")
+    rol_usuario:         str   = Field(default="JEFE_BODEGA", description="Rol operativo de bodega o calidad")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "codigo_lote": "LOT-2026-D4",
+                "fabricante": "Textiles Lafayette",
+                "codigo_tela": "TEL-LINO-A",
+                "tono": "Azul Marino Tono A",
+                "pasillo": "PAS-A",
+                "estante": "EST-05",
+                "metros_lote": 240.0,
+                "merma_liquidada_dia": 0.5,
+                "dias_antiguedad": 15,
+                "estado_calidad": "APROBADO",
+                "ficha_tecnica": "FT-LINO-04",
+                "usuario_responsable": "jefe_bodega",
+                "rol_usuario": "JEFE_BODEGA",
+            }
+        }
+    )
 
 
 class UbicacionLoteIn(BaseModel):
-    pasillo:             str = Field(..., description="Nuevo pasillo físico según PAR-08")
+    pasillo:             str = Field(..., description="Nuevo pasillo físico permitida ")
     estante:             str = Field(..., description="Nuevo estante físico (ej. EST-04)")
     motivo_traslado:     str = Field(default="Reorganización de bodega", description="Justificación del traslado (FUN-035/039)")
     usuario_responsable: str = Field(default="jefe_bodega", description="Responsable de ubicación (FUN-043)")
 
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "pasillo": "PAS-B",
+                "estante": "EST-04",
+                "motivo_traslado": "Reubicación por rotación FIFO",
+                "usuario_responsable": "jefe_bodega",
+            }
+        }
+    )
+
 
 class CalidadLotePatchIn(BaseModel):
-    estado_calidad:      str = Field(..., description="Nuevo estado según PAR-07 (APROBADO, EN_REVISION, BLOQUEADO_DEFECTO)")
+    estado_calidad:      str = Field(..., description="Nuevo estado permitida (APROBADO, EN_REVISION, BLOQUEADO_DEFECTO)")
     observacion_calidad: str = Field(..., description="Hallazgo de inspección o certificado")
     usuario_responsable: str = Field(default="analista_calidad", description="Analista responsable")
 

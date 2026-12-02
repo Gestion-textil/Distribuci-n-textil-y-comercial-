@@ -6,6 +6,7 @@
 
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from app.api.inventario_router import router as inventario_router
@@ -19,17 +20,17 @@ from app.api.facturacion_router import router as facturacion_router
 app = FastAPI(
     title="API Gestión Comercial y Operativa para Distribución Textil",
     description=(
-        "Implementación en 4 capas (`app/api`, `app/services`, `app/domain`, `app/repositories`) "
-        "cubriendo los 7 módulos, las 15 historias de usuario (`HU-001` a `HU-015`), "
-        "catálogos `PAR-XX`, reglas de negocio `RN-01..RN-36`, integraciones internas `AIN-01..AIN-12` "
-        "y simulación de indisponibilidad `SIMULAR_FALLA_SERVIDOR` (`503`)."
+        "API REST en arquitectura de 4 capas (`app/api`, `app/services`, `app/domain`, `app/repositories`) "
+        "para el control integral de inventario textil en rollos y metraje, fraccionamiento y mermas, "
+        "trazabilidad de lotes FIFO, clientes y cartera crediticia, cotizaciones/pedidos/despachos, "
+        "listas de precios con control de margen mínimo y facturación electrónica."
     ),
     version="2.0.0",
 )
 
 
-# Manejador global para que entradas con campos faltantes o tipos inválidos
-# cumplan el Caso 4 del documento: HTTP 400 Bad Request con success=false.
+# Manejador global: cualquier campo faltante o tipo incorrecto responde 400 Bad Request
+# con el contrato JSON acordado (success=false), por lo que no se usa 422.
 @app.exception_handler(RequestValidationError)
 async def manejar_error_validacion_entrada(_request: Request, exc: RequestValidationError):
     errores_limpios = [
@@ -40,10 +41,10 @@ async def manejar_error_validacion_entrada(_request: Request, exc: RequestValida
         status_code=status.HTTP_400_BAD_REQUEST,
         content={
             "success": False,
-            "mensaje": "Parámetros de entrada ausentes o con formato incorrecto",
+            "mensaje": "Datos de entrada ausentes o con formato incorrecto",
             "error": {
                 "codigo": "PARAMETROS_INVALIDOS",
-                "mensaje": "No fue posible validar el contrato de entrada",
+                "mensaje": "Verifique los campos obligatorios y sus tipos de datos",
                 "detalle": errores_limpios,
             },
         },
@@ -73,6 +74,30 @@ def root():
             "version": "2.0.0",
         },
     }
+
+
+def custom_openapi():
+    """Elimina la respuesta automática 422 de Swagger UI ya que toda validación responde en 400."""
+    if app.openapi_schema:
+        return app.openapi_schema
+    esquema = get_openapi(
+        title=app.title,
+        version=app.version,
+        description=app.description,
+        routes=app.routes,
+    )
+    for ruta in esquema.get("paths", {}).values():
+        for operacion in ruta.values():
+            if isinstance(operacion, dict):
+                operacion.get("responses", {}).pop("422", None)
+    componentes = esquema.get("components", {}).get("schemas", {})
+    componentes.pop("HTTPValidationError", None)
+    componentes.pop("ValidationError", None)
+    app.openapi_schema = esquema
+    return app.openapi_schema
+
+
+app.openapi = custom_openapi
 
 
 if __name__ == "__main__":

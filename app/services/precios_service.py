@@ -41,7 +41,7 @@ class PreciosService:
 
     def listar_tarifas(self, modalidad: str | None = None, simular_falla: bool = False) -> PrecioOut:
         if modalidad and modalidad.strip().upper() not in PAR_17_MODALIDADES_TARIFA:
-            raise ErrorParametrosPrecios(f"Modalidad inválida según PAR-17: {modalidad}")
+            raise ErrorParametrosPrecios(f"Modalidad inválida permitida : {modalidad}")
         try:
             self.repo.verificar_disponibilidad("BD_PRECIOS_CATALOGO", forzar_falla=simular_falla)
             items = self.repo.obtener_todos()
@@ -89,11 +89,11 @@ class PreciosService:
     def calcular_y_validar_precio(self, datos: CalculoPrecioIn, simular_falla: bool = False) -> PrecioOut:
         modalidad = datos.modalidad.strip().upper()
         if modalidad not in PAR_17_MODALIDADES_TARIFA:
-            raise ErrorParametrosPrecios(f"Modalidad inválida. Catálogo PAR-17: {sorted(PAR_17_MODALIDADES_TARIFA)}")
+            raise ErrorParametrosPrecios(f"Modalidad inválida. Valores permitidos: {sorted(PAR_17_MODALIDADES_TARIFA)}")
         if datos.cantidad_metros <= 0 or not (0 <= datos.descuento_manual_pct <= 50):
             raise ErrorParametrosPrecios("cantidad_metros debe ser > 0 y descuento_manual_pct entre 0 y 50")
         if datos.rol_usuario.strip().upper() not in PAR_19_ROLES_PRECIOS:
-            raise ErrorParametrosPrecios(f"Rol inválido según PAR-19: {datos.rol_usuario}")
+            raise ErrorParametrosPrecios(f"Rol inválido permitida : {datos.rol_usuario}")
 
         try:
             self.repo.verificar_disponibilidad("BD_PRECIOS_CALCULO", forzar_falla=simular_falla)
@@ -111,7 +111,7 @@ class PreciosService:
         # RN-26: Descuento manual mayor al 10% exige credencial de supervisor comercial (API-027)
         if datos.descuento_manual_pct > 10.0 and datos.credencial_supervisor != "SUP-TEXTIL-OK":
             raise ErrorReglaNegocioPrecios(
-                "RN-26: Los descuentos manuales superiores al 10% requieren autorización válida del supervisor"
+                "Los descuentos manuales superiores al 10% requieren autorización válida del supervisor"
             )
 
         desc_volumen = TarifaComercial.descuento_escala_volumen(datos.cantidad_metros)
@@ -125,13 +125,13 @@ class PreciosService:
         # RN-27: Bloquear venta a pérdida
         if precio_unitario <= costo_vigente:
             raise ErrorReglaNegocioPrecios(
-                f"RN-27: Venta a pérdida bloqueada (${precio_unitario:,.2f} <= costo ${costo_vigente:,.2f})"
+                f"Venta a pérdida bloqueada (${precio_unitario:,.2f} <= costo ${costo_vigente:,.2f})"
             )
 
         # RN-28: Respetar margen mínimo institucional
         if margen_real < tarifa.margen_minimo_porcentaje:
             raise ErrorReglaNegocioPrecios(
-                f"RN-28: El margen resultante ({margen_real}%) es inferior al mínimo permitido ({tarifa.margen_minimo_porcentaje}%)"
+                f"El margen resultante ({margen_real}%) es inferior al mínimo permitido ({tarifa.margen_minimo_porcentaje}%)"
             )
 
         traza = self.repo.registrar_bitacora("CALCULAR_PRECIO", tarifa.codigo_tela, datos.usuario_responsable)
@@ -163,7 +163,7 @@ class PreciosService:
     def registrar_tarifa(self, datos: TarifaIn, simular_falla: bool = False) -> PrecioOut:
         modalidad = datos.modalidad.strip().upper()
         if modalidad not in PAR_17_MODALIDADES_TARIFA:
-            raise ErrorParametrosPrecios(f"Modalidad inválida. Catálogo PAR-17: {sorted(PAR_17_MODALIDADES_TARIFA)}")
+            raise ErrorParametrosPrecios(f"Modalidad inválida. Valores permitidos: {sorted(PAR_17_MODALIDADES_TARIFA)}")
         if len(datos.nombre_lista.strip()) < 3 or any(c.isdigit() for c in datos.nombre_lista):
             raise ErrorParametrosPrecios("El nombre de la lista debe tener al menos 3 letras y no contener números")
         if datos.precio_lista_metro <= 0 or not (0 <= datos.descuento_porcentaje <= 50):
@@ -192,10 +192,10 @@ class PreciosService:
 
             # RN-29 / RN-30: Bloquear creación de lista a pérdida o bajo margen mínimo
             if precio_final <= costo_base:
-                raise ErrorReglaNegocioPrecios("RN-29: Bloqueo de tarifa a pérdida: precio final menor o igual al costo")
+                raise ErrorReglaNegocioPrecios("Bloqueo de tarifa a pérdida: precio final menor o igual al costo")
             if margen < datos.margen_minimo_porcentaje:
                 raise ErrorReglaNegocioPrecios(
-                    f"RN-30: Margen de la tarifa ({margen}%) inferior al margen mínimo exigido ({datos.margen_minimo_porcentaje}%)"
+                    f"Margen de la tarifa ({margen}%) inferior al margen mínimo exigido ({datos.margen_minimo_porcentaje}%)"
                 )
 
             creada = self.repo.crear_tarifa(
@@ -237,7 +237,7 @@ class PreciosService:
         margen_nuevo = round(((precio_nuevo - tarifa.costo_base_metro) / tarifa.costo_base_metro) * 100.0, 2)
         if margen_nuevo < tarifa.margen_minimo_porcentaje:
             raise ErrorReglaNegocioPrecios(
-                f"RN-30: El descuento deja un margen de {margen_nuevo}%, por debajo del mínimo ({tarifa.margen_minimo_porcentaje}%)"
+                f"El descuento deja un margen de {margen_nuevo}%, por debajo del mínimo ({tarifa.margen_minimo_porcentaje}%)"
             )
         tarifa.descuento_porcentaje = round(datos.descuento_porcentaje, 2)
         return PrecioOut(

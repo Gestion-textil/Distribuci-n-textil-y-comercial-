@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 from typing import Any, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ── Catálogos válidos del dominio (PAR-XX) ────────────────────
 PAR_17_MODALIDADES_TARIFA = {"MAYORISTA", "DETAL", "ESPECIAL", "TEMPORADA"}
@@ -21,7 +21,7 @@ PAR_19_ROLES_PRECIOS = {"SUPERVISOR_COMERCIAL", "ADMINISTRADOR_PRECIOS"}
 class TarifaIn(BaseModel):
     codigo_tela:              str            = Field(..., description="Código de referencia textil")
     nombre_lista:             str            = Field(..., description="Nombre de la lista o tarifa comercial")
-    modalidad:                str            = Field(..., description="Modalidad según PAR-17 (MAYORISTA, DETAL, ESPECIAL, TEMPORADA)")
+    modalidad:                str            = Field(..., description="Modalidad permitida (MAYORISTA, DETAL, ESPECIAL, TEMPORADA)")
     costo_base_metro:         Optional[float]= Field(default=None, description="Costo base por metro (si se omite se consulta de MOD-01)")
     precio_lista_metro:       float          = Field(..., description="Precio de lista base por metro en COP")
     descuento_porcentaje:     float          = Field(default=0.0, description="Porcentaje de descuento comercial (0 a 50)")
@@ -29,17 +29,47 @@ class TarifaIn(BaseModel):
     recargo_corte_pequeno:    float          = Field(default=0.0, description="Recargo por corte < 5 metros (FUN-089)")
     margen_minimo_porcentaje: float          = Field(default=18.0, description="Margen mínimo obligatorio sobre el costo (%)")
     usuario_responsable:      str            = Field(default="admin_precios", description="Administrador de precios")
-    rol_usuario:              str            = Field(default="ADMINISTRADOR_PRECIOS", description="Rol según PAR-19")
+    rol_usuario:              str            = Field(default="ADMINISTRADOR_PRECIOS", description="Rol administrador de precios")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "codigo_tela": "TEL-LINO-A",
+                "nombre_lista": "Tarifa Corporativa Nacional",
+                "modalidad": "MAYORISTA",
+                "precio_lista_metro": 41000.0,
+                "descuento_porcentaje": 5.0,
+                "recargo_transporte": 0.0,
+                "recargo_corte_pequeno": 0.0,
+                "margen_minimo_porcentaje": 18.0,
+                "usuario_responsable": "admin_precios",
+                "rol_usuario": "ADMINISTRADOR_PRECIOS",
+            }
+        }
+    )
 
 
 class CalculoPrecioIn(BaseModel):
     codigo_tela:              str            = Field(..., description="Código de la tela a liquidar")
-    modalidad:                str            = Field(..., description="Modalidad según PAR-17")
+    modalidad:                str            = Field(..., description="Modalidad permitida ")
     cantidad_metros:          float          = Field(..., description="Cantidad solicitada en metros para simular volumen/corte")
     descuento_manual_pct:     float          = Field(default=0.0, description="Descuento manual adicional solicitado (FUN-078)")
     credencial_supervisor:    Optional[str]  = Field(default=None, description="Clave/firma de supervisor si descuento manual > 10% (API-027)")
     usuario_responsable:      str            = Field(default="supervisor_comercial", description="Usuario comercial")
-    rol_usuario:              str            = Field(default="SUPERVISOR_COMERCIAL", description="Rol según PAR-19")
+    rol_usuario:              str            = Field(default="SUPERVISOR_COMERCIAL", description="Rol supervisor comercial")
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "codigo_tela": "TEL-LINO-A",
+                "modalidad": "MAYORISTA",
+                "cantidad_metros": 100.0,
+                "descuento_manual_pct": 2.0,
+                "usuario_responsable": "supervisor_comercial",
+                "rol_usuario": "SUPERVISOR_COMERCIAL",
+            }
+        }
+    )
 
 
 class DescuentoTarifaPatchIn(BaseModel):

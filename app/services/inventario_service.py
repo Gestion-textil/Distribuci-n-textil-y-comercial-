@@ -44,11 +44,11 @@ class InventarioService:
         if len(datos.nombre_tela.strip()) < 3 or any(c.isdigit() for c in datos.nombre_tela):
             raise ErrorParametrosInventario("El nombre de la tela debe tener mínimo 3 letras y no contener números")
         if datos.tipo_tela.strip().title() not in PAR_01_TIPOS_TELA:
-            raise ErrorParametrosInventario(f"Tipo de tela inválido. Catálogo PAR-01: {sorted(PAR_01_TIPOS_TELA)}")
+            raise ErrorParametrosInventario(f"Tipo de tela inválido. Valores permitidos: {sorted(PAR_01_TIPOS_TELA)}")
         if datos.rollos_cerrados < 0 or datos.metros_disponibles < 0 or datos.stock_minimo_metros <= 0 or datos.costo_metro <= 0:
             raise ErrorParametrosInventario("Rollos/metros no pueden ser negativos y stock mínimo/costo deben ser > 0")
         if datos.rol_usuario.strip().upper() not in PAR_03_ROLES_INVENTARIO:
-            raise ErrorParametrosInventario(f"Rol no autorizado para inventario. Catálogo PAR-03: {sorted(PAR_03_ROLES_INVENTARIO)}")
+            raise ErrorParametrosInventario(f"Rol no autorizado para inventario. Valores permitidos: {sorted(PAR_03_ROLES_INVENTARIO)}")
 
     # ── HU-001: Consultar y controlar existencias multiformato ─
 
@@ -61,7 +61,7 @@ class InventarioService:
         simular_falla: bool = False,
     ) -> InventarioOut:
         if tipo_tela and tipo_tela.strip().title() not in PAR_01_TIPOS_TELA:
-            raise ErrorParametrosInventario(f"Filtro tipo_tela inválido según PAR-01: '{tipo_tela}'")
+            raise ErrorParametrosInventario(f"Filtro tipo_tela inválido permitida : '{tipo_tela}'")
 
         try:
             self.repo.verificar_disponibilidad("BD_INVENTARIO_LECTURA", forzar_falla=simular_falla)
@@ -120,11 +120,11 @@ class InventarioService:
 
         # RN-01: No se permite registrar una referencia nueva sin existencias iniciales
         if datos.metros_disponibles == 0 and datos.rollos_cerrados == 0:
-            raise ErrorReglaNegocioInventario("RN-01: No se puede crear una referencia sin rollos ni metraje inicial")
+            raise ErrorReglaNegocioInventario("No se puede crear una referencia sin rollos ni metraje inicial")
 
         # RN-02: Código de tela único en el maestro de inventario
         if self.repo.obtener_por_codigo(datos.codigo_tela):
-            raise ErrorReglaNegocioInventario(f"RN-02: El código de tela '{datos.codigo_tela.upper()}' ya existe")
+            raise ErrorReglaNegocioInventario(f"El código de tela '{datos.codigo_tela.upper()}' ya existe")
 
         snap = self.repo.crear_snapshot()
         try:
@@ -174,7 +174,7 @@ class InventarioService:
 
         colision = self.repo.obtener_por_codigo(datos.codigo_tela)
         if colision and colision.id != id:
-            raise ErrorReglaNegocioInventario(f"RN-02: El código '{datos.codigo_tela.upper()}' ya pertenece a otro rollo")
+            raise ErrorReglaNegocioInventario(f"El código '{datos.codigo_tela.upper()}' ya pertenece a otro rollo")
 
         snap = self.repo.crear_snapshot()
         try:
@@ -244,7 +244,7 @@ class InventarioService:
             raise ErrorRecursoNoEncontradoInventario(f"Existencia con id {id} no encontrada")
         # RN-03: No eliminar tela con metraje reservado para pedidos activos
         if rollo.metros_reservados > 0:
-            raise ErrorReglaNegocioInventario(f"RN-03: La referencia '{rollo.codigo_tela}' tiene {rollo.metros_reservados}m reservados")
+            raise ErrorReglaNegocioInventario(f"La referencia '{rollo.codigo_tela}' tiene {rollo.metros_reservados}m reservados")
 
         snap = self.repo.crear_snapshot()
         try:
@@ -270,13 +270,13 @@ class InventarioService:
     def registrar_movimiento(self, datos: MovimientoInventarioIn, simular_falla: bool = False) -> InventarioOut:
         tipo = datos.tipo_movimiento.strip().upper()
         if tipo not in PAR_02_TIPOS_MOVIMIENTO:
-            raise ErrorParametrosInventario(f"Tipo de movimiento inválido. Catálogo PAR-02: {sorted(PAR_02_TIPOS_MOVIMIENTO)}")
+            raise ErrorParametrosInventario(f"Tipo de movimiento inválido. Valores permitidos: {sorted(PAR_02_TIPOS_MOVIMIENTO)}")
         if len(datos.motivo.strip()) < 3:
             raise ErrorParametrosInventario("El motivo del movimiento es obligatorio (mínimo 3 caracteres)")
         if tipo not in {"BLOQUEO_CUARENTENA", "DESBLOQUEO_CUARENTENA"} and datos.metros <= 0:
             raise ErrorParametrosInventario("La cantidad de metros del movimiento debe ser mayor a 0")
         if datos.rol_usuario.strip().upper() not in PAR_03_ROLES_INVENTARIO:
-            raise ErrorParametrosInventario(f"Rol inválido según PAR-03: {datos.rol_usuario}")
+            raise ErrorParametrosInventario(f"Rol inválido permitida : {datos.rol_usuario}")
 
         snap = self.repo.crear_snapshot()
         try:
@@ -287,7 +287,7 @@ class InventarioService:
 
             # RN-04: Tela bloqueada en cuarentena no permite salidas ni reservas comerciales
             if rollo.en_cuarentena and tipo in {"RESERVA_PEDIDO", "DESCARGA_FACTURA"}:
-                raise ErrorReglaNegocioInventario(f"RN-04: La tela '{rollo.codigo_tela}' se encuentra bloqueada en cuarentena")
+                raise ErrorReglaNegocioInventario(f"La tela '{rollo.codigo_tela}' se encuentra bloqueada en cuarentena")
 
             # RN-05: Impedir saldos negativos disponibles o reservados
             if tipo in {"ENTRADA_COMPRA", "REINGRESO_DEVOLUCION"}:
@@ -297,20 +297,20 @@ class InventarioService:
             elif tipo in {"SALIDA_AVERIA", "DESCARGA_FACTURA"}:
                 if rollo.metros_disponibles < datos.metros:
                     raise ErrorReglaNegocioInventario(
-                        f"RN-05: Saldo disponible insuficiente ({rollo.metros_disponibles}m) para descargar {datos.metros}m"
+                        f"Saldo disponible insuficiente ({rollo.metros_disponibles}m) para descargar {datos.metros}m"
                     )
                 rollo.metros_disponibles = round(rollo.metros_disponibles - datos.metros, 2)
             elif tipo == "RESERVA_PEDIDO":
                 if rollo.metros_disponibles < datos.metros:
                     raise ErrorReglaNegocioInventario(
-                        f"RN-05: Metraje libre insuficiente ({rollo.metros_disponibles}m) para reservar {datos.metros}m"
+                        f"Metraje libre insuficiente ({rollo.metros_disponibles}m) para reservar {datos.metros}m"
                     )
                 rollo.metros_disponibles = round(rollo.metros_disponibles - datos.metros, 2)
                 rollo.metros_reservados = round(rollo.metros_reservados + datos.metros, 2)
             elif tipo == "LIBERACION_PEDIDO":
                 if rollo.metros_reservados < datos.metros:
                     raise ErrorReglaNegocioInventario(
-                        f"RN-05: No se pueden liberar {datos.metros}m cuando solo hay {rollo.metros_reservados}m reservados"
+                        f"No se pueden liberar {datos.metros}m cuando solo hay {rollo.metros_reservados}m reservados"
                     )
                 rollo.metros_reservados = round(rollo.metros_reservados - datos.metros, 2)
                 rollo.metros_disponibles = round(rollo.metros_disponibles + datos.metros, 2)

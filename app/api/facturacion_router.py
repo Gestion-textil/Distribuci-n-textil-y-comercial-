@@ -4,7 +4,7 @@
 # ─────────────────────────────────────────────────────────────
 
 from fastapi import APIRouter, Query, status
-from app.api import RESPUESTAS_ESTANDAR, respuesta_error
+from app.api import RESPUESTAS_CREACION, RESPUESTAS_LECTURA, RESPUESTAS_TRANSACCION, respuesta_error
 from app.domain.facturacion import (
     DocumentoElectronicoIn,
     EstadoDianPatchIn,
@@ -26,7 +26,6 @@ from app.services.facturacion_service import (
 router = APIRouter(
     prefix="/api/v1",
     tags=["MOD-07 · Facturación Electrónica y Cartera (HU-014, HU-015)"],
-    responses=RESPUESTAS_ESTANDAR,
 )
 
 service = FacturacionService(
@@ -39,6 +38,7 @@ service = FacturacionService(
 
 @router.get(
     "/facturacion/documentos",
+    responses=RESPUESTAS_LECTURA,
     response_model=FacturacionOut,
     summary="Consultar documentos electrónicos y consolidado de impuestos",
     description="Lista facturas y notas electrónicas junto con el IVA consolidado y saldo total de cartera.",
@@ -57,6 +57,7 @@ def listar_documentos(
 
 @router.post(
     "/facturacion/documentos",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FacturacionOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-014 / API-028 / API-029] Emitir y transmitir documentos electrónicos",
@@ -80,6 +81,7 @@ def emitir_documento(datos: DocumentoElectronicoIn, simular_falla: bool = Query(
 
 @router.post(
     "/cartera/movimientos",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FacturacionOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-015 / API-030] Liquidar impuestos, pagos y estados de cuenta",
@@ -103,6 +105,7 @@ def registrar_pago_cartera(datos: MovimientoCarteraIn, simular_falla: bool = Que
 
 @router.get(
     "/cartera/estados-cuenta",
+    responses=RESPUESTAS_LECTURA,
     response_model=FacturacionOut,
     summary="Generar estado de cuenta con saldos pendientes (FUN-104)",
     description="Retorna los documentos electrónicos con saldo pendiente de cobro.",
@@ -118,6 +121,7 @@ def consultar_estados_cuenta(simular_falla: bool = Query(default=False)):
 
 @router.get(
     "/facturacion/documentos/{doc_id}",
+    responses=RESPUESTAS_LECTURA,
     response_model=FacturacionOut,
     summary="Obtener documento electrónico por ID",
     description="Consulta CUFE, impuestos, XML y saldo de un documento electrónico.",
@@ -135,6 +139,7 @@ def obtener_documento(doc_id: int, simular_falla: bool = Query(default=False)):
 
 @router.patch(
     "/facturacion/documentos/{doc_id}/estado-dian",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FacturacionOut,
     summary="Actualizar o retransmitir estado DIAN (FUN-096)",
     description="Actualiza el estado de validación fiscal de un documento electrónico.",
@@ -150,6 +155,7 @@ def actualizar_estado_dian(doc_id: int, datos: EstadoDianPatchIn):
 
 @router.delete(
     "/facturacion/documentos/{doc_id}",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FacturacionOut,
     summary="Eliminar documento electrónico",
     description="Elimina un documento electrónico siempre que no posea abonos aplicados.",

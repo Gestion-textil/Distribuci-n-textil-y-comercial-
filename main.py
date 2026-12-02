@@ -61,7 +61,7 @@ app.include_router(precios_router)
 app.include_router(facturacion_router)
 
 
-@app.get("/", tags=["Root"], summary="Estado general del servicio web textil")
+@app.get("/", tags=["Sistema"], summary="Estado general del servicio web textil")
 def root():
     return {
         "success": True,
@@ -70,7 +70,24 @@ def root():
             "proyecto": "Gestión comercial y operativa para distribución textil",
             "autor": "Camilo Andrés Torres Pinto",
             "historias_implementadas": "HU-001 a HU-015 (105/105 funciones)",
-            "docs": "http://127.0.0.1:8000/docs",
+            "docs": "http://localhost:8000/docs",
+            "redoc": "http://localhost:8000/redoc",
+            "health": "http://localhost:8000/health",
+            "version": "2.0.0",
+        },
+    }
+
+
+@app.get("/health", tags=["Sistema"], summary="Health check de disponibilidad del servicio")
+def health_check():
+    return {
+        "status": "ok",
+        "success": True,
+        "mensaje": "Servicio saludable y operativo",
+        "data": {
+            "status": "ok",
+            "modulos_activos": 7,
+            "historias_activas": 15,
             "version": "2.0.0",
         },
     }

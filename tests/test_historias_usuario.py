@@ -112,6 +112,17 @@ class TestHistoriasDeUsuarioAPI(unittest.TestCase):
         self.assertIn("error", body)
         self.assertIn("codigo", body["error"])
 
+    def test_00_health_docs_y_redoc(self):
+        c_health, b_health = http_json("GET", "/health")
+        self.assertEqual(c_health, 200)
+        self.assertEqual(b_health["status"], "ok")
+        self.assertIs(b_health["success"], True)
+
+        with urllib.request.urlopen(BASE + "/docs", timeout=5) as r_docs:
+            self.assertEqual(r_docs.status, 200)
+        with urllib.request.urlopen(BASE + "/redoc", timeout=5) as r_redoc:
+            self.assertEqual(r_redoc.status, 200)
+
     def test_hu001_existencias_5_casos(self):
         # Verificar que /openapi.json no incluya ningún 422 fantasma
         c_oa, oa = http_json("GET", "/openapi.json")

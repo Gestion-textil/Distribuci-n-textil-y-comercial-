@@ -113,6 +113,13 @@ class TestHistoriasDeUsuarioAPI(unittest.TestCase):
         self.assertIn("codigo", body["error"])
 
     def test_hu001_existencias_5_casos(self):
+        # Verificar que /openapi.json no incluya ningún 422 fantasma
+        c_oa, oa = http_json("GET", "/openapi.json")
+        self.assertEqual(c_oa, 200)
+        for path_ops in oa.get("paths", {}).values():
+            for op in path_ops.values():
+                if isinstance(op, dict):
+                    self.assertNotIn("422", op.get("responses", {}))
         # Caso 1 y 3: operación exitosa + contrato JSON
         c, b = http_json("GET", "/api/v1/inventario/existencias")
         self.assertEqual(c, 200)

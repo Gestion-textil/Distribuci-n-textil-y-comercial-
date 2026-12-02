@@ -5,7 +5,7 @@
 
 from typing import Optional
 from fastapi import APIRouter, Query, status
-from app.api import RESPUESTAS_ESTANDAR, respuesta_error
+from app.api import RESPUESTAS_CREACION, RESPUESTAS_LECTURA, RESPUESTAS_TRANSACCION, respuesta_error
 from app.domain.pedidos import (
     CancelacionPedidoIn,
     CotizacionIn,
@@ -33,7 +33,6 @@ from app.services.pedidos_service import (
 router = APIRouter(
     prefix="/api/v1",
     tags=["MOD-05 · Cotizaciones, Pedidos y Despachos (HU-009..011)"],
-    responses=RESPUESTAS_ESTANDAR,
 )
 
 service = PedidosService(
@@ -46,6 +45,7 @@ service = PedidosService(
 
 @router.get(
     "/cotizaciones",
+    responses=RESPUESTAS_LECTURA,
     response_model=PedidoOut,
     summary="Listar cotizaciones comerciales",
     description="Retorna las cotizaciones vigentes y convertidas.",
@@ -61,6 +61,7 @@ def listar_cotizaciones(simular_falla: bool = Query(default=False)):
 
 @router.post(
     "/cotizaciones",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PedidoOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-009 / API-021] Gestionar referencias, cupo y cotizaciones",
@@ -84,12 +85,13 @@ def crear_cotizacion(datos: CotizacionIn, simular_falla: bool = Query(default=Fa
 
 @router.get(
     "/pedidos",
+    responses=RESPUESTAS_LECTURA,
     response_model=PedidoOut,
     summary="Listar pedidos comerciales",
     description="Consulta pedidos con filtro opcional por estado (RESERVADO, EN_ALISTAMIENTO, DESPACHADO, etc.).",
 )
 def listar_pedidos(
-    estado: Optional[str] = Query(default=None, description="Filtrar por estado según PAR-14"),
+    estado: Optional[str] = Query(default=None, description="Filtrar por estado permitida "),
     simular_falla: bool = Query(default=False),
 ):
     try:
@@ -102,6 +104,7 @@ def listar_pedidos(
 
 @router.post(
     "/pedidos",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PedidoOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-010 / API-022] Formalizar y controlar pedidos",
@@ -125,6 +128,7 @@ def formalizar_pedido(datos: PedidoIn, simular_falla: bool = Query(default=False
 
 @router.post(
     "/pedidos/despachos",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PedidoOut,
     summary="[HU-011] Gestionar despacho y entregas",
     description=(
@@ -147,6 +151,7 @@ def gestionar_despacho(datos: DespachoIn, simular_falla: bool = Query(default=Fa
 
 @router.get(
     "/pedidos/{pedido_id}/estado",
+    responses=RESPUESTAS_LECTURA,
     response_model=PedidoOut,
     summary="[API-023] Consultar estado y seguimiento de un pedido",
     description="Obtiene estado actual, guía de transporte, flete y reserva de un pedido.",
@@ -164,6 +169,7 @@ def consultar_estado_pedido(pedido_id: int, simular_falla: bool = Query(default=
 
 @router.post(
     "/pedidos/{pedido_id}/cancelacion",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PedidoOut,
     summary="[API-024] Cancelar pedido y liberar tela reservada",
     description="Cancela un pedido antes de su despacho y ejecuta AIN-05 para restituir el metraje libre.",
@@ -183,6 +189,7 @@ def cancelar_pedido(pedido_id: int, datos: CancelacionPedidoIn, simular_falla: b
 
 @router.patch(
     "/pedidos/{pedido_id}/urgencia",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PedidoOut,
     summary="Asignar urgencia al pedido (FUN-068)",
     description="Marca o desmarca atención prioritaria en bodega.",
@@ -196,6 +203,7 @@ def actualizar_urgencia(pedido_id: int, datos: UrgenciaPedidoPatchIn):
 
 @router.delete(
     "/pedidos/{pedido_id}",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PedidoOut,
     summary="Eliminar registro de pedido",
     description="Elimina un pedido siempre que no mantenga tela reservada activa.",

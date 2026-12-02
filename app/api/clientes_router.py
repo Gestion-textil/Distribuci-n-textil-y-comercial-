@@ -4,7 +4,7 @@
 # ─────────────────────────────────────────────────────────────
 
 from fastapi import APIRouter, Query, status
-from app.api import RESPUESTAS_ESTANDAR, respuesta_error
+from app.api import RESPUESTAS_CREACION, RESPUESTAS_LECTURA, RESPUESTAS_TRANSACCION, respuesta_error
 from app.domain.clientes import (
     ClienteIn,
     ClienteOut,
@@ -25,7 +25,6 @@ from app.services.clientes_service import (
 router = APIRouter(
     prefix="/api/v1/clientes",
     tags=["MOD-04 · Clientes y Créditos (HU-007, HU-008)"],
-    responses=RESPUESTAS_ESTANDAR,
 )
 
 service = ClientesService(repo=clientes_repository)
@@ -33,6 +32,7 @@ service = ClientesService(repo=clientes_repository)
 
 @router.get(
     "",
+    responses=RESPUESTAS_LECTURA,
     response_model=ClienteOut,
     summary="Listar clientes comerciales y estado crediticio",
     description="Lista los clientes registrados, su perfil fiscal RUT, cupo disponible y estado de mora.",
@@ -51,12 +51,13 @@ def listar_clientes(
 
 @router.post(
     "",
+    responses=RESPUESTAS_CREACION,
     response_model=ClienteOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-007 / API-016] Administrar bodega y registrar clientes",
     description=(
         "Registra un nuevo cliente con datos fiscales RUT, contacto empresarial, "
-        "categoría comercial (PAR-10) y asignación de cupo de crédito inicial (FUN-043..049)."
+        "categoría comercial y asignación de cupo de crédito inicial (FUN-043..049)."
     ),
 )
 def registrar_cliente(datos: ClienteIn, simular_falla: bool = Query(default=False)):
@@ -72,6 +73,7 @@ def registrar_cliente(datos: ClienteIn, simular_falla: bool = Query(default=Fals
 
 @router.post(
     "/credito",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=ClienteOut,
     summary="[HU-008] Evaluar crédito y condiciones del cliente",
     description=(
@@ -94,6 +96,7 @@ def evaluar_credito_cliente(datos: EvaluacionCreditoIn, simular_falla: bool = Qu
 
 @router.get(
     "/{cliente_id}/cupo-credito",
+    responses=RESPUESTAS_LECTURA,
     response_model=ClienteOut,
     summary="[API-018] Consultar cupo total, usado y disponible",
     description="Obtiene el detalle crediticio y paz y salvo de un cliente específico.",
@@ -111,9 +114,10 @@ def consultar_cupo_credito(cliente_id: int, simular_falla: bool = Query(default=
 
 @router.put(
     "/{cliente_id}/cupo-credito",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=ClienteOut,
     summary="[API-019] Asignar o actualizar cupo máximo de crédito",
-    description="Actualiza el cupo máximo autorizado y plazo del cliente respetando deuda actual (RN-19).",
+    description="Actualiza el cupo máximo autorizado y plazo del cliente respetando deuda actual.",
 )
 def asignar_cupo_credito(cliente_id: int, datos: CupoCreditoPutIn):
     try:
@@ -128,6 +132,7 @@ def asignar_cupo_credito(cliente_id: int, datos: CupoCreditoPutIn):
 
 @router.put(
     "/{cliente_id}/perfil-fiscal",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=ClienteOut,
     summary="[API-017] Actualizar perfil fiscal RUT del cliente",
     description="Actualiza NIT, razón social, ciudad y dirección tributaria para facturación electrónica.",
@@ -145,6 +150,7 @@ def actualizar_perfil_fiscal(cliente_id: int, datos: PerfilFiscalIn):
 
 @router.get(
     "/{cliente_id}/mora",
+    responses=RESPUESTAS_LECTURA,
     response_model=ClienteOut,
     summary="[API-020] Verificar estado de mora del cliente",
     description="Consulta si el cliente presenta bloqueo por obligaciones vencidas.",
@@ -162,6 +168,7 @@ def verificar_mora_cliente(cliente_id: int, simular_falla: bool = Query(default=
 
 @router.patch(
     "/{cliente_id}/mora",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=ClienteOut,
     summary="Bloquear o levantar mora de cliente",
     description="Actualiza puntualmente el estado de mora dejando justificación.",
@@ -177,6 +184,7 @@ def cambiar_mora_cliente(cliente_id: int, datos: MoraPatchIn):
 
 @router.delete(
     "/{cliente_id}",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=ClienteOut,
     summary="Eliminar cliente comercial",
     description="Elimina un cliente si no posee saldo comprometido en cartera.",

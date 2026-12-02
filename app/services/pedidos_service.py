@@ -110,18 +110,18 @@ class PedidosService:
     def crear_cotizacion(self, datos: CotizacionIn, simular_falla: bool = False) -> PedidoOut:
         modalidad = datos.modalidad_venta.strip().upper()
         if modalidad not in PAR_13_MODALIDADES_VENTA:
-            raise ErrorParametrosPedidos(f"Modalidad inválida. Catálogo PAR-13: {sorted(PAR_13_MODALIDADES_VENTA)}")
+            raise ErrorParametrosPedidos(f"Modalidad inválida. Valores permitidos: {sorted(PAR_13_MODALIDADES_VENTA)}")
         if len(datos.codigo_cotizacion.strip()) < 3 or datos.cliente_id <= 0 or datos.metros_cotizados <= 0 or datos.vigencia_dias <= 0:
             raise ErrorParametrosPedidos("Código de cotización, cliente_id, metros_cotizados (>0) y vigencia_dias (>0) requeridos")
         if datos.rol_usuario.strip().upper() not in PAR_16_ROLES_PEDIDOS:
-            raise ErrorParametrosPedidos(f"Rol inválido según PAR-16: {datos.rol_usuario}")
+            raise ErrorParametrosPedidos(f"Rol inválido permitida : {datos.rol_usuario}")
 
         if self.repo.obtener_cotizacion_por_codigo(datos.codigo_cotizacion):
-            raise ErrorReglaNegocioPedidos(f"RN-20: La cotización '{datos.codigo_cotizacion.strip().upper()}' ya existe")
+            raise ErrorReglaNegocioPedidos(f"La cotización '{datos.codigo_cotizacion.strip().upper()}' ya existe")
 
         # RN-21: Modalidad mayorista exige mínimo 50 metros
         if modalidad == "MAYORISTA" and datos.metros_cotizados < 50.0:
-            raise ErrorReglaNegocioPedidos("RN-21: Las cotizaciones y pedidos MAYORISTA exigen mínimo 50 metros")
+            raise ErrorReglaNegocioPedidos("Las cotizaciones y pedidos MAYORISTA exigen mínimo 50 metros")
 
         snap = self.repo.crear_snapshot()
         try:
@@ -132,7 +132,7 @@ class PedidosService:
                 raise ErrorRecursoNoEncontradoPedidos(f"La tela '{datos.codigo_tela.strip().upper()}' no existe en inventario")
             if not rollo.puede_comprometer(datos.metros_cotizados):
                 raise ErrorReglaNegocioPedidos(
-                    f"RN-22: La tela '{rollo.codigo_tela}' no cuenta con disponibilidad libre suficiente o está en cuarentena"
+                    f"La tela '{rollo.codigo_tela}' no cuenta con disponibilidad libre suficiente o está en cuarentena"
                 )
 
             # AIN-02: CalcularPrecioUnitario si no fue suministrado
@@ -152,7 +152,7 @@ class PedidosService:
             if cliente is None:
                 raise ErrorRecursoNoEncontradoPedidos(f"Cliente con id {datos.cliente_id} no encontrado")
             if not ok_cred:
-                raise ErrorReglaNegocioPedidos(f"RN-23: Cotización rechazada por cartera ({causal})")
+                raise ErrorReglaNegocioPedidos(f"Cotización rechazada por cartera ({causal})")
 
             cot = self.repo.crear_cotizacion(
                 codigo_cotizacion = datos.codigo_cotizacion,
@@ -187,16 +187,16 @@ class PedidosService:
     def formalizar_pedido(self, datos: PedidoIn, simular_falla: bool = False) -> PedidoOut:
         modalidad = datos.modalidad_venta.strip().upper()
         if modalidad not in PAR_13_MODALIDADES_VENTA:
-            raise ErrorParametrosPedidos(f"Modalidad inválida según PAR-13: {modalidad}")
+            raise ErrorParametrosPedidos(f"Modalidad inválida permitida : {modalidad}")
         if len(datos.codigo_pedido.strip()) < 3 or len(datos.direccion_despacho.strip()) < 5:
             raise ErrorParametrosPedidos("codigo_pedido (>=3) y direccion_despacho (>=5) son obligatorios")
         if datos.metros_solicitados <= 0 or datos.precio_metro <= 0 or datos.entregas_parciales <= 0:
             raise ErrorParametrosPedidos("metros_solicitados, precio_metro y entregas_parciales deben ser > 0")
 
         if self.repo.obtener_pedido_por_codigo(datos.codigo_pedido):
-            raise ErrorReglaNegocioPedidos(f"RN-20: El código de pedido '{datos.codigo_pedido.strip().upper()}' ya existe")
+            raise ErrorReglaNegocioPedidos(f"El código de pedido '{datos.codigo_pedido.strip().upper()}' ya existe")
         if modalidad == "MAYORISTA" and datos.metros_solicitados < 50.0:
-            raise ErrorReglaNegocioPedidos("RN-21: Los pedidos MAYORISTA requieren al menos 50 metros")
+            raise ErrorReglaNegocioPedidos("Los pedidos MAYORISTA requieren al menos 50 metros")
 
         snap_ped = self.repo.crear_snapshot()
         snap_inv = self.inv_repo.crear_snapshot()
@@ -208,7 +208,7 @@ class PedidosService:
                 raise ErrorRecursoNoEncontradoPedidos(f"La tela '{datos.codigo_tela.strip().upper()}' no existe en inventario")
             if not rollo.puede_comprometer(datos.metros_solicitados):
                 raise ErrorReglaNegocioPedidos(
-                    f"RN-22: Stock insuficiente o cuarentena activa en '{rollo.codigo_tela}' ({rollo.metros_disponibles}m libres)"
+                    f"Stock insuficiente o cuarentena activa en '{rollo.codigo_tela}' ({rollo.metros_disponibles}m libres)"
                 )
 
             temp = PedidoComercial(
@@ -223,7 +223,7 @@ class PedidosService:
                 if cliente is None:
                     raise ErrorRecursoNoEncontradoPedidos(f"Cliente con id {datos.cliente_id} no encontrado")
                 if not ok_cred:
-                    raise ErrorReglaNegocioPedidos(f"RN-23: Crédito no autorizado para el pedido ({causal})")
+                    raise ErrorReglaNegocioPedidos(f"Crédito no autorizado para el pedido ({causal})")
                 self.cli_repo.ain_comprometer_cupo(cliente.id, total_orden)
             else:
                 cliente = self.cli_repo.obtener_por_id(datos.cliente_id)
@@ -276,7 +276,7 @@ class PedidosService:
     def gestionar_despacho(self, datos: DespachoIn, simular_falla: bool = False) -> PedidoOut:
         accion = datos.accion_despacho.strip().upper()
         if accion not in PAR_15_ACCIONES_DESPACHO:
-            raise ErrorParametrosPedidos(f"Acción logística inválida. Catálogo PAR-15: {sorted(PAR_15_ACCIONES_DESPACHO)}")
+            raise ErrorParametrosPedidos(f"Acción logística inválida. Valores permitidos: {sorted(PAR_15_ACCIONES_DESPACHO)}")
         if accion != "CONSULTAR_PENDIENTES" and datos.pedido_id <= 0:
             raise ErrorParametrosPedidos("pedido_id debe ser mayor a 0")
 
@@ -305,7 +305,7 @@ class PedidosService:
 
             # RN-24: No despachar ni modificar pedidos cancelados
             if pedido.estado == "CANCELADO":
-                raise ErrorReglaNegocioPedidos(f"RN-24: El pedido '{pedido.codigo_pedido}' se encuentra CANCELADO")
+                raise ErrorReglaNegocioPedidos(f"El pedido '{pedido.codigo_pedido}' se encuentra CANCELADO")
 
             if accion == "CONFIRMAR_EMPAQUE":
                 if not datos.bultos_empacados or datos.bultos_empacados <= 0:
@@ -320,13 +320,13 @@ class PedidosService:
             elif accion == "CAMBIAR_DIRECCION":
                 # RN-25: No cambiar dirección una vez entregado
                 if pedido.estado == "ENTREGADO":
-                    raise ErrorReglaNegocioPedidos("RN-25: No se puede cambiar la dirección de un pedido ya ENTREGADO")
+                    raise ErrorReglaNegocioPedidos("No se puede cambiar la dirección de un pedido ya ENTREGADO")
                 if not datos.nueva_direccion or len(datos.nueva_direccion.strip()) < 5:
                     raise ErrorParametrosPedidos("nueva_direccion (>=5 caracteres) es obligatoria")
                 pedido.direccion_despacho = datos.nueva_direccion.strip()
             elif accion == "REGISTRAR_ENTREGA":
                 if not pedido.guia_transporte:
-                    raise ErrorReglaNegocioPedidos("RN-25: No se puede registrar entrega al cliente sin guía de transporte asignada")
+                    raise ErrorReglaNegocioPedidos("No se puede registrar entrega al cliente sin guía de transporte asignada")
                 pedido.estado = "ENTREGADO"
 
             traza = self.repo.registrar_bitacora(f"DESPACHO_{accion}", pedido.codigo_pedido, datos.usuario_responsable)
@@ -360,7 +360,7 @@ class PedidosService:
             if not pedido:
                 raise ErrorRecursoNoEncontradoPedidos(f"Pedido con id {pedido_id} no encontrado")
             if pedido.estado in {"DESPACHADO", "ENTREGADO", "CANCELADO"}:
-                raise ErrorReglaNegocioPedidos(f"RN-24: No se puede cancelar un pedido en estado '{pedido.estado}'")
+                raise ErrorReglaNegocioPedidos(f"No se puede cancelar un pedido en estado '{pedido.estado}'")
 
             # AIN-05: LiberarTelaCancelada en MOD-01
             if pedido.tiene_reserva_activa():
@@ -401,7 +401,7 @@ class PedidosService:
         if not pedido:
             raise ErrorRecursoNoEncontradoPedidos(f"Pedido con id {pedido_id} no encontrado")
         if pedido.tiene_reserva_activa():
-            raise ErrorReglaNegocioPedidos("RN-24: Cancele primero el pedido para liberar la tela reservada antes de eliminarlo")
+            raise ErrorReglaNegocioPedidos("Cancele primero el pedido para liberar la tela reservada antes de eliminarlo")
         self.repo.eliminar_pedido(pedido_id)
         return PedidoOut(
             success=True,

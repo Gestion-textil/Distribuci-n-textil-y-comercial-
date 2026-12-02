@@ -5,7 +5,7 @@
 
 from typing import Optional
 from fastapi import APIRouter, Query, status
-from app.api import RESPUESTAS_ESTANDAR, respuesta_error
+from app.api import RESPUESTAS_CREACION, RESPUESTAS_LECTURA, RESPUESTAS_TRANSACCION, respuesta_error
 from app.domain.precios import (
     CalculoPrecioIn,
     DescuentoTarifaPatchIn,
@@ -25,7 +25,6 @@ from app.services.precios_service import (
 router = APIRouter(
     prefix="/api/v1/precios",
     tags=["MOD-06 · Precios y Tarifas Comerciales (HU-012, HU-013)"],
-    responses=RESPUESTAS_ESTANDAR,
 )
 
 service = PreciosService(
@@ -36,9 +35,10 @@ service = PreciosService(
 
 @router.get(
     "/tarifas",
+    responses=RESPUESTAS_LECTURA,
     response_model=PrecioOut,
     summary="[API-025] Consultar catálogo de tarifas por mayor y detal",
-    description="Lista las tarifas vigentes con margen real calculado, filtrables por modalidad PAR-17.",
+    description="Lista las tarifas vigentes con margen real calculado, filtrables por modalidad valores permitidos.",
 )
 def consultar_tarifas(
     modalidad: Optional[str] = Query(default=None, description="MAYORISTA, DETAL, ESPECIAL o TEMPORADA"),
@@ -56,11 +56,12 @@ def consultar_tarifas(
 
 @router.post(
     "/calcular",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PrecioOut,
     summary="[HU-012 / API-026 / API-027] Aplicar precios, descuentos y margen mínimo",
     description=(
-        "Calcula precio unitario y total aplicando escalas por volumen (PAR-18), recargo por corte pequeño, "
-        "autorización de supervisor para descuentos >10% (RN-26) y validación contra costo real en MOD-01 (AIN-10)."
+        "Calcula precio unitario y total aplicando escalas por volumen, recargo por corte pequeño, "
+        "autorización de supervisor para descuentos >10% y validación contra costo real en MOD-01 (AIN-10)."
     ),
 )
 def calcular_precio(datos: CalculoPrecioIn, simular_falla: bool = Query(default=False)):
@@ -78,12 +79,13 @@ def calcular_precio(datos: CalculoPrecioIn, simular_falla: bool = Query(default=
 
 @router.post(
     "",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PrecioOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-013] Simular y administrar tarifas comerciales",
     description=(
         "Registra una nueva lista de precios con recargos por transporte/corte pequeño, "
-        "bloqueando tarifas a pérdida o inferiores al margen mínimo (RN-29, RN-30)."
+        "bloqueando tarifas a pérdida o inferiores al margen mínimo."
     ),
 )
 def registrar_tarifa(datos: TarifaIn, simular_falla: bool = Query(default=False)):
@@ -101,6 +103,7 @@ def registrar_tarifa(datos: TarifaIn, simular_falla: bool = Query(default=False)
 
 @router.get(
     "/{tarifa_id}",
+    responses=RESPUESTAS_LECTURA,
     response_model=PrecioOut,
     summary="Obtener tarifa comercial por ID",
     description="Consulta el detalle de una tarifa registrada.",
@@ -118,6 +121,7 @@ def obtener_tarifa(tarifa_id: int, simular_falla: bool = Query(default=False)):
 
 @router.patch(
     "/{tarifa_id}/descuento",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PrecioOut,
     summary="Actualizar porcentaje de descuento comercial",
     description="Modifica el descuento de una lista validando que conserve el margen mínimo exigido.",
@@ -135,6 +139,7 @@ def actualizar_descuento(tarifa_id: int, datos: DescuentoTarifaPatchIn):
 
 @router.delete(
     "/{tarifa_id}",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=PrecioOut,
     summary="Eliminar tarifa comercial",
     description="Elimina una tarifa del catálogo en memoria.",

@@ -5,7 +5,7 @@
 
 from typing import Optional
 from fastapi import APIRouter, Query, status
-from app.api import RESPUESTAS_ESTANDAR, respuesta_error
+from app.api import RESPUESTAS_CREACION, RESPUESTAS_LECTURA, RESPUESTAS_TRANSACCION, respuesta_error
 from app.domain.fraccionamiento import (
     AutorizacionMermaPatchIn,
     ControlCorteIn,
@@ -26,7 +26,6 @@ from app.services.fraccionamiento_service import (
 router = APIRouter(
     prefix="/api/v1",
     tags=["MOD-02 · Fraccionamiento y Cortes (HU-003, HU-004)"],
-    responses=RESPUESTAS_ESTANDAR,
 )
 
 service = FraccionamientoService(
@@ -37,6 +36,7 @@ service = FraccionamientoService(
 
 @router.get(
     "/fraccionamientos",
+    responses=RESPUESTAS_LECTURA,
     response_model=FraccionamientoOut,
     summary="Consultar historial general de cortes y retazos",
     description="Lista los cortes efectuados, sus etiquetas de retazo, mermas y porcentajes de rendimiento.",
@@ -55,6 +55,7 @@ def listar_fraccionamientos(
 
 @router.post(
     "/fraccionamientos",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FraccionamientoOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-003] Alertar reposición y ejecutar fraccionamiento",
@@ -78,11 +79,12 @@ def ejecutar_fraccionamiento(datos: FraccionamientoIn, simular_falla: bool = Que
 
 @router.post(
     "/fraccionamientos/control",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FraccionamientoOut,
     status_code=status.HTTP_201_CREATED,
     summary="[HU-004] Controlar saldos, muestras y rendimiento de cortes",
     description=(
-        "Registra cortes de muestra comercial (máx 3m, RN-10), unión de sobrantes, "
+        "Registra cortes de muestra comercial (máx 3m), unión de sobrantes, "
         "desperdicio por cortador y autorización de merma alta (FUN-022..028)."
     ),
 )
@@ -101,6 +103,7 @@ def controlar_cortes(datos: ControlCorteIn, simular_falla: bool = Query(default=
 
 @router.post(
     "/fraccionamiento/reversiones",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FraccionamientoOut,
     summary="[API-007] Revertir corte y restituir metraje al rollo",
     description="Anula un corte no concretado y reintegra automáticamente los metros al rollo en MOD-01.",
@@ -120,6 +123,7 @@ def revertir_corte(datos: ReversionCorteIn, simular_falla: bool = Query(default=
 
 @router.get(
     "/fraccionamiento/rollos/{rollo_id}/cortes",
+    responses=RESPUESTAS_LECTURA,
     response_model=FraccionamientoOut,
     summary="[API-009] Consultar historial de cortes por rollo",
     description="Devuelve todos los cortes, mermas y retazos asociados a un rollo específico.",
@@ -135,6 +139,7 @@ def historial_cortes_por_rollo(rollo_id: int, simular_falla: bool = Query(defaul
 
 @router.get(
     "/fraccionamientos/{id}",
+    responses=RESPUESTAS_LECTURA,
     response_model=FraccionamientoOut,
     summary="Obtener detalle de un corte por ID",
     description="Retorna los indicadores de rendimiento, etiqueta de retazo y saldo de un corte.",
@@ -152,6 +157,7 @@ def obtener_corte(id: int, simular_falla: bool = Query(default=False)):
 
 @router.patch(
     "/fraccionamientos/{id}/autorizar-merma",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FraccionamientoOut,
     summary="Autorizar corte con merma alta (FUN-028)",
     description="Permite al supervisor registrar firma de autorización sobre un corte.",
@@ -167,6 +173,7 @@ def autorizar_merma(id: int, datos: AutorizacionMermaPatchIn):
 
 @router.delete(
     "/fraccionamientos/{id}",
+    responses=RESPUESTAS_TRANSACCION,
     response_model=FraccionamientoOut,
     summary="Eliminar registro de corte",
     description="Elimina un registro de corte del repositorio en memoria.",

@@ -48,21 +48,21 @@ class LotesService:
         if any(c.isdigit() for c in datos.fabricante):
             raise ErrorParametrosLotes("El nombre del fabricante no puede contener números")
         if pasillo not in PAR_08_PASILLOS_BODEGA:
-            raise ErrorParametrosLotes(f"Pasillo inválido. Catálogo PAR-08: {sorted(PAR_08_PASILLOS_BODEGA)}")
+            raise ErrorParametrosLotes(f"Pasillo inválido. Valores permitidos: {sorted(PAR_08_PASILLOS_BODEGA)}")
         if calidad not in PAR_07_ESTADOS_CALIDAD:
-            raise ErrorParametrosLotes(f"Estado de calidad inválido. Catálogo PAR-07: {sorted(PAR_07_ESTADOS_CALIDAD)}")
+            raise ErrorParametrosLotes(f"Estado de calidad inválido. Valores permitidos: {sorted(PAR_07_ESTADOS_CALIDAD)}")
         if datos.metros_lote <= 0 or datos.merma_liquidada_dia < 0 or datos.dias_antiguedad < 0:
             raise ErrorParametrosLotes("metros_lote debe ser > 0 y merma/antigüedad no negativas")
         if datos.rol_usuario.strip().upper() not in PAR_09_ROLES_LOTES:
-            raise ErrorParametrosLotes(f"Rol inválido según PAR-09: {datos.rol_usuario}")
+            raise ErrorParametrosLotes(f"Rol inválido permitida : {datos.rol_usuario}")
 
         # RN-11: Código de lote único por proveedor/recepción
         if self.repo.obtener_por_codigo(datos.codigo_lote):
-            raise ErrorReglaNegocioLotes(f"RN-11: El lote '{datos.codigo_lote.strip().upper()}' ya está registrado")
+            raise ErrorReglaNegocioLotes(f"El lote '{datos.codigo_lote.strip().upper()}' ya está registrado")
 
         # RN-12: Un lote con apresto vencido (> 365 días) no puede ingresar como APROBADO
         if datos.dias_antiguedad > 365 and calidad == "APROBADO":
-            raise ErrorReglaNegocioLotes("RN-12: Lote con más de 365 días tiene apresto vencido y exige revisión de calidad")
+            raise ErrorReglaNegocioLotes("Lote con más de 365 días tiene apresto vencido y exige revisión de calidad")
 
         snap = self.repo.crear_snapshot()
         try:
@@ -164,7 +164,7 @@ class LotesService:
     def reubicar_lote(self, lote_id: int, datos: UbicacionLoteIn, simular_falla: bool = False) -> LoteOut:
         pasillo = datos.pasillo.strip().upper()
         if pasillo not in PAR_08_PASILLOS_BODEGA:
-            raise ErrorParametrosLotes(f"Pasillo inválido. Catálogo PAR-08: {sorted(PAR_08_PASILLOS_BODEGA)}")
+            raise ErrorParametrosLotes(f"Pasillo inválido. Valores permitidos: {sorted(PAR_08_PASILLOS_BODEGA)}")
         if len(datos.estante.strip()) < 2:
             raise ErrorParametrosLotes("El código de estante es obligatorio")
 
@@ -178,7 +178,7 @@ class LotesService:
             nueva_ubic = f"{pasillo}-{datos.estante.strip().upper()}"
             # RN-13: No registrar un traslado hacia la misma ubicación actual
             if lote.ubicacion_completa() == nueva_ubic:
-                raise ErrorReglaNegocioLotes(f"RN-13: El lote ya se encuentra ubicado en '{nueva_ubic}'")
+                raise ErrorReglaNegocioLotes(f"El lote ya se encuentra ubicado en '{nueva_ubic}'")
 
             anterior = lote.ubicacion_completa()
             lote.pasillo = pasillo
@@ -209,13 +209,13 @@ class LotesService:
     def actualizar_calidad(self, lote_id: int, datos: CalidadLotePatchIn) -> LoteOut:
         estado = datos.estado_calidad.strip().upper()
         if estado not in PAR_07_ESTADOS_CALIDAD:
-            raise ErrorParametrosLotes(f"Estado de calidad inválido según PAR-07: {estado}")
+            raise ErrorParametrosLotes(f"Estado de calidad inválido permitida : {estado}")
         lote = self.repo.obtener_por_id(lote_id)
         if not lote:
             raise ErrorRecursoNoEncontradoLotes(f"Lote con id {lote_id} no encontrado")
         # RN-14: Lote con apresto vencido no puede aprobarse directamente
         if lote.apresto_vencido() and estado == "APROBADO":
-            raise ErrorReglaNegocioLotes("RN-14: Lote con apresto vencido no puede pasar a estado APROBADO")
+            raise ErrorReglaNegocioLotes("Lote con apresto vencido no puede pasar a estado APROBADO")
         lote.estado_calidad = estado
         return LoteOut(
             success=True,

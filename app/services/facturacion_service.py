@@ -98,17 +98,17 @@ class FacturacionService:
     def emitir_documento(self, datos: DocumentoElectronicoIn, simular_falla: bool = False) -> FacturacionOut:
         tipo = datos.tipo_documento.strip().upper()
         if tipo not in PAR_20_TIPOS_DOCUMENTO:
-            raise ErrorParametrosFacturacion(f"Tipo de documento inválido. Catálogo PAR-20: {sorted(PAR_20_TIPOS_DOCUMENTO)}")
+            raise ErrorParametrosFacturacion(f"Tipo de documento inválido. Valores permitidos: {sorted(PAR_20_TIPOS_DOCUMENTO)}")
         if len(datos.numero_documento.strip()) < 4 or datos.cliente_id <= 0 or datos.metros_facturados < 0:
             raise ErrorParametrosFacturacion("numero_documento (>=4), cliente_id (>0) y metros_facturados (>=0) requeridos")
         if tipo in {"NOTA_CREDITO", "NOTA_DEBITO"} and (not datos.motivo_nota or len(datos.motivo_nota.strip()) < 3):
             raise ErrorParametrosFacturacion("motivo_nota es obligatorio para emitir Notas Crédito o Débito")
         if datos.rol_usuario.strip().upper() not in PAR_23_ROLES_FACTURACION:
-            raise ErrorParametrosFacturacion(f"Rol inválido según PAR-23: {datos.rol_usuario}")
+            raise ErrorParametrosFacturacion(f"Rol inválido permitida : {datos.rol_usuario}")
 
         # RN-31: Consecutivo electrónico único
         if self.repo.obtener_por_numero(datos.numero_documento):
-            raise ErrorReglaNegocioFacturacion(f"RN-31: El documento '{datos.numero_documento.strip().upper()}' ya fue emitido")
+            raise ErrorReglaNegocioFacturacion(f"El documento '{datos.numero_documento.strip().upper()}' ya fue emitido")
 
         snap_fac = self.repo.crear_snapshot()
         snap_inv = self.inv_repo.crear_snapshot()
@@ -128,7 +128,7 @@ class FacturacionService:
                 if not pedido:
                     raise ErrorRecursoNoEncontradoFacturacion(f"Pedido con id {datos.pedido_id} no encontrado en MOD-05")
                 if pedido.estado == "CANCELADO":
-                    raise ErrorReglaNegocioFacturacion("RN-32: No se puede facturar un pedido en estado CANCELADO")
+                    raise ErrorReglaNegocioFacturacion("No se puede facturar un pedido en estado CANCELADO")
                 subtotal = subtotal if subtotal is not None else pedido.calcular_subtotal()
                 codigo_tela = codigo_tela or pedido.codigo_tela
                 metros = metros if metros > 0 else pedido.metros_solicitados
@@ -186,11 +186,11 @@ class FacturacionService:
     def registrar_movimiento_cartera(self, datos: MovimientoCarteraIn, simular_falla: bool = False) -> FacturacionOut:
         medio = datos.medio_pago.strip().upper()
         if medio not in PAR_22_MEDIOS_PAGO:
-            raise ErrorParametrosFacturacion(f"Medio de pago inválido. Catálogo PAR-22: {sorted(PAR_22_MEDIOS_PAGO)}")
+            raise ErrorParametrosFacturacion(f"Medio de pago inválido. Valores permitidos: {sorted(PAR_22_MEDIOS_PAGO)}")
         if datos.documento_id <= 0 or datos.valor_pago <= 0 or "@" not in datos.correo_notificacion:
             raise ErrorParametrosFacturacion("documento_id (>0), valor_pago (>0) y correo_notificacion válido son obligatorios")
         if datos.rol_usuario.strip().upper() not in PAR_23_ROLES_FACTURACION:
-            raise ErrorParametrosFacturacion(f"Rol inválido según PAR-23: {datos.rol_usuario}")
+            raise ErrorParametrosFacturacion(f"Rol inválido permitida : {datos.rol_usuario}")
 
         snap_fac = self.repo.crear_snapshot()
         snap_cli = self.cli_repo.crear_snapshot()
@@ -202,21 +202,21 @@ class FacturacionService:
 
             # RN-33: No aplicar pagos sobre documentos rechazados por la DIAN
             if doc.estado_dian == "RECHAZADA":
-                raise ErrorReglaNegocioFacturacion("RN-33: No se pueden aplicar pagos sobre una factura RECHAZADA por la DIAN")
+                raise ErrorReglaNegocioFacturacion("No se pueden aplicar pagos sobre una factura RECHAZADA por la DIAN")
 
             # RN-34: No aplicar pagos sobre Notas Crédito
             if doc.tipo_documento == "NOTA_CREDITO":
-                raise ErrorReglaNegocioFacturacion("RN-34: Las Notas Crédito no admiten recaudos de pago")
+                raise ErrorReglaNegocioFacturacion("Las Notas Crédito no admiten recaudos de pago")
 
             saldo_actual = doc.calcular_saldo_pendiente()
             # RN-35: Factura ya cancelada en su totalidad
             if saldo_actual <= 0:
-                raise ErrorReglaNegocioFacturacion(f"RN-35: La factura '{doc.numero_documento}' ya se encuentra totalmente pagada")
+                raise ErrorReglaNegocioFacturacion(f"La factura '{doc.numero_documento}' ya se encuentra totalmente pagada")
 
             # RN-36: El abono o pago no puede superar el saldo pendiente
             if round(datos.valor_pago, 2) > saldo_actual:
                 raise ErrorReglaNegocioFacturacion(
-                    f"RN-36: El valor del pago (${datos.valor_pago:,.2f}) supera el saldo pendiente (${saldo_actual:,.2f})"
+                    f"El valor del pago (${datos.valor_pago:,.2f}) supera el saldo pendiente (${saldo_actual:,.2f})"
                 )
 
             recibo = self.repo.registrar_pago(
@@ -251,7 +251,7 @@ class FacturacionService:
     def actualizar_estado_dian_patch(self, doc_id: int, datos: EstadoDianPatchIn) -> FacturacionOut:
         est = datos.estado_dian.strip().upper()
         if est not in PAR_21_ESTADOS_DIAN:
-            raise ErrorParametrosFacturacion(f"Estado DIAN inválido según PAR-21: {est}")
+            raise ErrorParametrosFacturacion(f"Estado DIAN inválido permitida : {est}")
         doc = self.repo.obtener_por_id(doc_id)
         if not doc:
             raise ErrorRecursoNoEncontradoFacturacion(f"Documento {doc_id} no encontrado")
@@ -267,7 +267,7 @@ class FacturacionService:
         if not doc:
             raise ErrorRecursoNoEncontradoFacturacion(f"Documento {doc_id} no encontrado")
         if doc.valor_abonado > 0:
-            raise ErrorReglaNegocioFacturacion("RN-35: No se puede eliminar un documento con pagos registrados en cartera")
+            raise ErrorReglaNegocioFacturacion("No se puede eliminar un documento con pagos registrados en cartera")
         self.repo.eliminar_documento(doc_id)
         return FacturacionOut(
             success=True,
